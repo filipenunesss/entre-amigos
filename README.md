@@ -71,6 +71,8 @@ Uma rotina diária (`pg_cron`, 03:00 de Brasília) remove automaticamente:
 - Grupos não sorteados 60 dias após a data da troca, ou 180 dias após a criação quando não há data
 - Registros de limite de requisições com mais de 1 dia
 
+Um Cron da Vercel chama `/api/keep-alive` uma vez por dia (12:00 de Brasília) para manter o projeto do Supabase ativo no plano gratuito. A rota exige o `CRON_SECRET` e executa apenas a função `ping()`, que não acessa nenhuma tabela.
+
 ## Banco de dados
 
 As migrations ficam em `supabase/migrations` e são aplicadas com a CLI do Supabase:
