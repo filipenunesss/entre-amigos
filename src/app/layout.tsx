@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { FeedbackProvider } from '@/components/ui/feedback-provider'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { LocaleToggle } from '@/components/ui/locale-toggle'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -24,8 +25,11 @@ export function Layout() {
               />
               Entre Amigos
             </Link>
-            <div className="absolute inset-y-0 right-[max(1rem,env(safe-area-inset-right))] flex items-center">
+            <div className="absolute inset-y-0 left-[max(1rem,env(safe-area-inset-left))] flex items-center">
               <ThemeToggle />
+            </div>
+            <div className="absolute inset-y-0 right-[max(1rem,env(safe-area-inset-right))] flex items-center">
+              <LocaleToggle />
             </div>
           </div>
         </header>

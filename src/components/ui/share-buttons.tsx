@@ -2,6 +2,13 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useFeedback } from '@/hooks/use-feedback'
 import { whatsappUrl } from '@/lib/format'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy } from '@/i18n/use-locale'
+
+const text = defineCopy({
+  pt: { copyLink: 'Copiar link', copied: 'Copiado', linkCopied: 'Link copiado', whatsapp: 'Enviar no WhatsApp', whatsappLabel: 'Enviar pelo WhatsApp', prompt: 'Copie o link:' },
+  en: { copyLink: 'Copy link', copied: 'Copied', linkCopied: 'Link copied', whatsapp: 'Send on WhatsApp', whatsappLabel: 'Send via WhatsApp', prompt: 'Copy the link:' },
+})
 
 function WhatsappIcon({ className = '' }: { className?: string }) {
   return (
@@ -19,7 +26,8 @@ interface ShareButtonsProps {
   compact?: boolean
 }
 
-export function ShareButtons({ link, message, copyLabel = 'Copiar link', copiedToast = 'Link copiado', compact = false }: ShareButtonsProps) {
+export function ShareButtons({ link, message, copyLabel, copiedToast, compact = false }: ShareButtonsProps) {
+  const t = useCopy(text)
   const { toast } = useFeedback()
   const [copied, setCopied] = useState(false)
 
@@ -27,10 +35,10 @@ export function ShareButtons({ link, message, copyLabel = 'Copiar link', copiedT
     try {
       await navigator.clipboard.writeText(link)
       setCopied(true)
-      toast(copiedToast)
+      toast(copiedToast ?? t.linkCopied)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt('Copie o link:', link)
+      window.prompt(t.prompt, link)
     }
   }
 
@@ -44,7 +52,7 @@ export function ShareButtons({ link, message, copyLabel = 'Copiar link', copiedT
           href={whatsappUrl(message)}
           target="_blank"
           rel="noreferrer"
-          aria-label="Enviar pelo WhatsApp"
+          aria-label={t.whatsappLabel}
           className="inline-flex size-11 items-center justify-center rounded-full text-[#1fa855] hover:bg-[#25d366]/12"
         >
           <WhatsappIcon className="size-5" />
@@ -52,7 +60,7 @@ export function ShareButtons({ link, message, copyLabel = 'Copiar link', copiedT
         <button
           type="button"
           onClick={copy}
-          aria-label={copyLabel}
+          aria-label={copyLabel ?? t.copyLink}
           className="inline-flex size-11 items-center justify-center rounded-full text-accent hover:bg-accent-soft"
         >
           {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
@@ -65,11 +73,11 @@ export function ShareButtons({ link, message, copyLabel = 'Copiar link', copiedT
     <div className="grid gap-3 sm:grid-cols-2">
       <a href={whatsappUrl(message)} target="_blank" rel="noreferrer" className={`${base} bg-[#25d366] text-white hover:brightness-95`}>
         <WhatsappIcon className="size-5" />
-        Enviar no WhatsApp
+        {t.whatsapp}
       </a>
       <button type="button" onClick={copy} className={`${base} bg-field text-label shadow-soft hover:brightness-95 dark:hover:brightness-125`}>
         {copied ? <Check className="size-5 text-success" aria-hidden /> : <Copy className="size-5" aria-hidden />}
-        {copied ? 'Copiado' : copyLabel}
+        {copied ? t.copied : (copyLabel ?? t.copyLink)}
       </button>
     </div>
   )

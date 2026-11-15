@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Ban, Check, Eye, EyeOff, Gift, Link2, ListChecks, Pencil, Plus, RotateCcw, Shuffle, Trash2, X } from 'lucide-react'
+import { Ban, Check, Eye, EyeOff, Gift, KeyRound, Link2, ListChecks, Pencil, Plus, RefreshCw, RotateCcw, Send, Shuffle, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
@@ -12,11 +12,224 @@ import { useAutoRefresh } from '@/hooks/use-auto-refresh'
 import { useFeedback } from '@/hooks/use-feedback'
 import { useResource } from '@/hooks/use-resource'
 import { focusFirstInvalid } from '@/lib/dom'
-import { budgetToInput, links, messages } from '@/lib/format'
+import { budgetToInput, links, shareMessages } from '@/lib/format'
 import { forgetGroup, forgetGroups, getSavedGroups, saveGroup } from '@/lib/saved-groups'
 import { paths } from '@/lib/routes'
 import { api, type AdminParticipant, type AdminView } from '@/services/api'
 import { collectErrors, groupForm, personName, type FieldErrors } from '@/validation/forms'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy, useLocale } from '@/i18n/use-locale'
+
+const copy = defineCopy({
+  pt: {
+    eyebrow: 'Painel do organizador',
+    closeEdit: 'Fechar edição',
+    edit: 'Editar',
+    panelLink: 'Link do painel',
+    myWishlist: 'Minha lista de desejos',
+    createdTitle: 'Grupo criado! Guarde este link',
+    panelLinkDescription:
+      'Com ele você gerencia o grupo. Mande para você mesmo no WhatsApp e não compartilhe com a turma. Se perder, dá para recuperar o painel pelo seu link pessoal, em Minha lista de desejos.',
+    copyPanelLink: 'Copiar link do painel',
+    infoUpdated: 'Informações atualizadas',
+    inviteTitle: 'Convide a turma',
+    inviteDescription: 'Quem abrir o link entra no grupo com o próprio nome. A lista abaixo se atualiza sozinha.',
+    inviteCode: 'Código do convite',
+    copyInvite: 'Copiar convite',
+    inviteCopied: 'Convite copiado',
+    progress: {
+      label: 'Andamento',
+      invite: 'Convidar',
+      draw: 'Sortear',
+      allSeen: 'Todos viram',
+      done: ' (concluído)',
+      current: ' (etapa atual)',
+      inviteMore: (n: number) => `Convide pelo menos mais ${n} ${n === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`,
+      ready: 'Quando todos tiverem entrado, é só fazer o sorteio.',
+      notSeen: (pending: number, total: number) => `${pending} de ${total} ainda não ${pending === 1 ? 'viu' : 'viram'} quem tirou.`,
+      allDone: 'Todos já viram quem tiraram. Agora é só esperar o dia da troca!',
+    },
+    editTitle: 'Editar informações',
+    saveChanges: 'Salvar alterações',
+    participants: {
+      title: 'Participantes',
+      description: (count: number, withWishlist: number) =>
+        `${count} no grupo · ${withWishlist} ${withWishlist === 1 ? 'fez' : 'fizeram'} a lista de desejos`,
+      added: (name: string) => `${name} foi adicionado. Envie o link de acesso.`,
+      removeTitle: (name: string) => `Remover ${name}?`,
+      removeMessage: 'A pessoa sai do grupo e o link pessoal dela deixa de funcionar.',
+      remove: 'Remover',
+      removeLabel: (name: string) => `Remover ${name}`,
+      removed: (name: string) => `${name} foi removido`,
+      resetTitle: (name: string) => `Gerar novo link para ${name}?`,
+      resetMessage: 'O link atual da pessoa deixa de funcionar. Envie o novo para ela abrir.',
+      reset: 'Gerar novo link',
+      resetLabel: (name: string) => `Gerar novo link para ${name}`,
+      resetDone: (name: string) => `Novo link gerado. Envie para ${name}.`,
+      you: 'você',
+      hasWishlist: 'Fez a lista',
+      noWishlist: 'Sem lista',
+      linkActive: 'Link ativo',
+      linkNotOpened: 'Link ainda não aberto',
+      revealed: 'Já viu quem tirou',
+      notRevealed: 'Ainda não viu',
+      copyLink: (name: string) => `Copiar link de ${name}`,
+      newNameLabel: 'Nome de quem você quer adicionar',
+      placeholder: 'Exemplo: João Silva',
+      add: 'Adicionar',
+      addHint:
+        'Para quem não vai abrir o convite. O link que você envia funciona uma única vez: no primeiro acesso ele vira o link pessoal da pessoa, que nem você vê.',
+    },
+    exclusions: {
+      title: 'Quem não pode tirar quem',
+      description: 'Opcional. Útil para casais ou para quem já sabe o presente um do outro.',
+      added: (a: string, b: string) => `${a} e ${b} não vão se tirar`,
+      pair: (a: string, b: string) => `${a} e ${b}`,
+      removed: 'Restrição removida',
+      removeLabel: (a: string, b: string) => `Remover restrição entre ${a} e ${b}`,
+      first: 'Primeira pessoa',
+      second: 'Segunda pessoa',
+      choose: 'Escolha alguém',
+      doesNotDraw: 'não tira',
+      add: 'Adicionar',
+      hint: 'Vale para os dois lados: nenhum dos dois vai tirar o outro.',
+    },
+    draw: {
+      confirmTitle: (n: number) => `Sortear entre ${n} pessoas?`,
+      withoutWishlist: (n: number) =>
+        `${n} ${n === 1 ? 'pessoa ainda não fez' : 'pessoas ainda não fizeram'} a lista de desejos, mas dá para fazer depois. Após o sorteio, ninguém mais entra no grupo.`,
+      closesGroup: 'Após o sorteio, ninguém mais entra no grupo.',
+      confirm: 'Sortear agora',
+      done: 'Sorteio feito!',
+      undoTitle: 'Desfazer o sorteio?',
+      undoMessage: 'O resultado atual é apagado e o grupo volta a aceitar pessoas. Será preciso sortear de novo.',
+      undoConfirm: 'Desfazer',
+      undone: 'Sorteio desfeito',
+      drawnTitle: 'Sorteio feito',
+      drawnDescription: 'Cada pessoa vê quem tirou pelo próprio link. Nem você sabe o resultado dos outros.',
+      revealedLabel: 'Já viram quem tiraram',
+      revealedAria: 'Pessoas que já viram quem tiraram',
+      seeMine: 'Ver quem eu tirei',
+      locked: 'Como alguém já viu quem tirou, o sorteio não pode mais ser desfeito.',
+      undo: 'Desfazer sorteio',
+      title: 'Sortear',
+      missing: (n: number) => `Faltam ${n} ${n === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`,
+      ready: 'Quando todos tiverem entrado, faça o sorteio. Você pode desfazer depois, se precisar.',
+      run: 'Fazer o sorteio',
+    },
+    deleteGroup: {
+      title: (name: string) => `Excluir "${name}"?`,
+      message: 'O grupo, os participantes, as listas de desejos e o sorteio são apagados para sempre. Não dá para desfazer.',
+      confirm: 'Excluir grupo',
+      done: 'Grupo excluído',
+      button: 'Excluir grupo',
+    },
+  },
+  en: {
+    eyebrow: 'Organizer panel',
+    closeEdit: 'Done editing',
+    edit: 'Edit',
+    panelLink: 'Panel link',
+    myWishlist: 'My wishlist',
+    createdTitle: 'Group created! Keep this link',
+    panelLinkDescription:
+      "This is how you manage the group. Send it to yourself on WhatsApp and don't share it with the others. If you lose it, you can get the panel back from your personal link, under My wishlist.",
+    copyPanelLink: 'Copy panel link',
+    infoUpdated: 'Details updated',
+    inviteTitle: 'Invite everyone',
+    inviteDescription: 'Anyone who opens the link joins the group with their own name. The list below updates on its own.',
+    inviteCode: 'Invite code',
+    copyInvite: 'Copy invite',
+    inviteCopied: 'Invite copied',
+    progress: {
+      label: 'Progress',
+      invite: 'Invite',
+      draw: 'Draw',
+      allSeen: 'All revealed',
+      done: ' (done)',
+      current: ' (current step)',
+      inviteMore: (n: number) => `Invite at least ${n} more ${n === 1 ? 'person' : 'people'} to run the draw.`,
+      ready: "Once everyone's in, just run the draw.",
+      notSeen: (pending: number, total: number) => `${pending} of ${total} haven't seen who they got yet.`,
+      allDone: 'Everyone has seen who they got. Now just wait for the exchange!',
+    },
+    editTitle: 'Edit details',
+    saveChanges: 'Save changes',
+    participants: {
+      title: 'Participants',
+      description: (count: number, withWishlist: number) =>
+        `${count} in the group · ${withWishlist} ${withWishlist === 1 ? 'has' : 'have'} a wishlist`,
+      added: (name: string) => `${name} was added. Send them their link.`,
+      removeTitle: (name: string) => `Remove ${name}?`,
+      removeMessage: "They'll leave the group and their personal link will stop working.",
+      remove: 'Remove',
+      removeLabel: (name: string) => `Remove ${name}`,
+      removed: (name: string) => `${name} was removed`,
+      resetTitle: (name: string) => `Create a new link for ${name}?`,
+      resetMessage: 'Their current link will stop working. Send them the new one to open.',
+      reset: 'Create new link',
+      resetLabel: (name: string) => `Create a new link for ${name}`,
+      resetDone: (name: string) => `New link created. Send it to ${name}.`,
+      you: 'you',
+      hasWishlist: 'Has a wishlist',
+      noWishlist: 'No wishlist',
+      linkActive: 'Link active',
+      linkNotOpened: 'Link not opened yet',
+      revealed: 'Saw who they got',
+      notRevealed: "Hasn't seen yet",
+      copyLink: (name: string) => `Copy ${name}'s link`,
+      newNameLabel: 'Name of the person you want to add',
+      placeholder: 'Example: John Smith',
+      add: 'Add',
+      addHint:
+        "For people who won't open the invite. The link you send works only once: when it's first opened, it becomes their personal link, which not even you can see.",
+    },
+    exclusions: {
+      title: "Who can't draw whom",
+      description: "Optional. Handy for couples or for people who already know each other's gift.",
+      added: (a: string, b: string) => `${a} and ${b} won't draw each other`,
+      pair: (a: string, b: string) => `${a} and ${b}`,
+      removed: 'Rule removed',
+      removeLabel: (a: string, b: string) => `Remove rule between ${a} and ${b}`,
+      first: 'First person',
+      second: 'Second person',
+      choose: 'Choose someone',
+      doesNotDraw: "doesn't draw",
+      add: 'Add',
+      hint: 'It works both ways: neither of them will draw the other.',
+    },
+    draw: {
+      confirmTitle: (n: number) => `Draw among ${n} people?`,
+      withoutWishlist: (n: number) =>
+        `${n} ${n === 1 ? "person hasn't" : "people haven't"} made a wishlist yet, but they can do it later. After the draw, no one else can join the group.`,
+      closesGroup: 'After the draw, no one else can join the group.',
+      confirm: 'Draw now',
+      done: 'Draw complete!',
+      undoTitle: 'Undo the draw?',
+      undoMessage: "The current result will be erased and the group will accept people again. You'll need to draw again.",
+      undoConfirm: 'Undo',
+      undone: 'Draw undone',
+      drawnTitle: 'Draw complete',
+      drawnDescription: "Each person sees who they got through their own link. Not even you know the others' results.",
+      revealedLabel: 'Saw who they got',
+      revealedAria: 'People who have seen who they got',
+      seeMine: 'See who I got',
+      locked: 'Someone has already seen who they got, so the draw can no longer be undone.',
+      undo: 'Undo draw',
+      title: 'Draw',
+      missing: (n: number) => `${n} more ${n === 1 ? 'person' : 'people'} needed to run the draw.`,
+      ready: "Once everyone's in, run the draw. You can undo it later if you need to.",
+      run: 'Run the draw',
+    },
+    deleteGroup: {
+      title: (name: string) => `Delete "${name}"?`,
+      message: "The group, participants, wishlists and draw will be erased for good. This can't be undone.",
+      confirm: 'Delete group',
+      done: 'Group deleted',
+      button: 'Delete group',
+    },
+  },
+})
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Algo deu errado'
@@ -53,6 +266,9 @@ interface ContentProps {
 function OrganizerContent({ token, view, reload }: ContentProps) {
   const location = useLocation()
   const { toast } = useFeedback()
+  const { locale } = useLocale()
+  const t = useCopy(copy)
+  const share = shareMessages(locale)
   const justCreated = (location.state as { justCreated?: boolean } | null)?.justCreated === true
   const { group, participants } = view
   const organizer = participants.find((p) => p.is_organizer)
@@ -66,7 +282,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <p className="text-subhead font-medium text-accent">Painel do organizador</p>
+        <p className="text-subhead font-medium text-accent">{t.eyebrow}</p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         <div className="mt-4">
           <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} />
@@ -77,16 +293,16 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditing((v) => !v)} className={pill} aria-expanded={editing}>
             <Pencil className="size-4" aria-hidden />
-            {editing ? 'Fechar edição' : 'Editar'}
+            {editing ? t.closeEdit : t.edit}
           </button>
           <button type="button" onClick={() => setShowAdminLink((v) => !v)} className={pill} aria-expanded={showAdminLink}>
             <Link2 className="size-4" aria-hidden />
-            Link do painel
+            {t.panelLink}
           </button>
           {organizer?.access_token && (
             <Link to={paths.participant(organizer.access_token)} className={pill}>
               <ListChecks className="size-4" aria-hidden />
-              Minha lista de desejos
+              {t.myWishlist}
             </Link>
           )}
         </div>
@@ -94,13 +310,13 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
 
       {showAdminLink && (
         <Card
-          title={justCreated ? 'Grupo criado! Guarde este link' : 'Link do painel'}
-          description="Só com ele você gerencia o grupo. Mande para você mesmo no WhatsApp e não compartilhe com a turma."
+          title={justCreated ? t.createdTitle : t.panelLink}
+          description={t.panelLinkDescription}
         >
           <ShareButtons
             link={links.organizer(token)}
-            message={`Link do painel do amigo secreto "${group.name}" (não compartilhe): ${links.organizer(token)}`}
-            copyLabel="Copiar link do painel"
+            message={share.organizerLink(group.name, token)}
+            copyLabel={t.copyPanelLink}
           />
         </Card>
       )}
@@ -112,7 +328,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
           onSaved={async () => {
             await reload()
             setEditing(false)
-            toast('Informações atualizadas')
+            toast(t.infoUpdated)
           }}
         />
       )}
@@ -120,17 +336,17 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
       <Progress view={view} />
 
       {isOpen && (
-        <Card title="Convide a turma" description="Quem abrir o link entra no grupo com o próprio nome. A lista abaixo se atualiza sozinha.">
+        <Card title={t.inviteTitle} description={t.inviteDescription}>
           <div className="flex flex-col gap-3">
             <div className="rounded-field bg-field px-4 py-3 text-center shadow-soft">
-              <p className="text-footnote text-label-tertiary">Código do convite</p>
+              <p className="text-footnote text-label-tertiary">{t.inviteCode}</p>
               <p className="font-mono text-title-2 tracking-[0.25em]">{group.invite_code}</p>
             </div>
             <ShareButtons
               link={links.invite(group.invite_code)}
-              message={messages.invite(group, group.invite_code)}
-              copyLabel="Copiar convite"
-              copiedToast="Convite copiado"
+              message={share.invite(group, group.invite_code)}
+              copyLabel={t.copyInvite}
+              copiedToast={t.inviteCopied}
             />
           </div>
         </Card>
@@ -152,24 +368,25 @@ function Progress({ view }: { view: AdminView }) {
   const total = participants.length
   const revealed = participants.filter((p) => p.revealed).length
   const drawn = group.status === 'drawn'
+  const t = useCopy(copy).progress
   const steps = [
-    { label: 'Convidar', done: total >= 3 || drawn },
-    { label: 'Sortear', done: drawn },
-    { label: 'Todos viram', done: drawn && revealed === total },
+    { label: t.invite, done: total >= 3 || drawn },
+    { label: t.draw, done: drawn },
+    { label: t.allSeen, done: drawn && revealed === total },
   ]
   const current = steps.findIndex((step) => !step.done)
   const missing = Math.max(0, 3 - total)
 
   const next = !drawn
     ? missing > 0
-      ? `Convide pelo menos mais ${missing} ${missing === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`
-      : 'Quando todos tiverem entrado, é só fazer o sorteio.'
+      ? t.inviteMore(missing)
+      : t.ready
     : revealed < total
-      ? `${total - revealed} de ${total} ainda não ${total - revealed === 1 ? 'viu' : 'viram'} quem tirou.`
-      : 'Todos já viram quem tiraram. Agora é só esperar o dia da troca!'
+      ? t.notSeen(total - revealed, total)
+      : t.allDone
 
   return (
-    <section aria-label="Andamento" className="rounded-card bg-bg-secondary p-5 sm:p-6">
+    <section aria-label={t.label} className="rounded-card bg-bg-secondary p-5 sm:p-6">
       <ol className="grid grid-cols-3">
         {steps.map((step, index) => {
           const active = index === current
@@ -191,7 +408,7 @@ function Progress({ view }: { view: AdminView }) {
               </span>
               <span className={`text-footnote font-medium ${step.done || active ? 'text-label' : 'text-label-tertiary'}`}>
                 {step.label}
-                <span className="sr-only">{step.done ? ' (concluído)' : active ? ' (etapa atual)' : ''}</span>
+                <span className="sr-only">{step.done ? t.done : active ? t.current : ''}</span>
               </span>
             </li>
           )
@@ -213,6 +430,7 @@ function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; o
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const t = useCopy(copy)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -242,7 +460,7 @@ function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; o
   }
 
   return (
-    <Card title="Editar informações">
+    <Card title={t.editTitle}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <GroupFormFields
           values={values}
@@ -255,7 +473,7 @@ function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; o
         />
         <FormError message={error} />
         <Button type="submit" loading={saving} block>
-          Salvar alterações
+          {t.saveChanges}
         </Button>
       </form>
     </Card>
@@ -270,6 +488,9 @@ function Participants({ token, view, reload }: ContentProps) {
   const [adding, setAdding] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { locale } = useLocale()
+  const t = useCopy(copy).participants
+  const share = shareMessages(locale)
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault()
@@ -284,7 +505,7 @@ function Participants({ token, view, reload }: ContentProps) {
       await api.addParticipant(token, parsed.data)
       setName('')
       await reload()
-      toast(`${parsed.data} foi adicionado. Envie o link pessoal.`)
+      toast(t.added(parsed.data))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -294,9 +515,9 @@ function Participants({ token, view, reload }: ContentProps) {
 
   async function handleRemove(participant: AdminParticipant) {
     const ok = await confirm({
-      title: `Remover ${participant.name}?`,
-      message: 'A pessoa sai do grupo e o link pessoal dela deixa de funcionar.',
-      confirmLabel: 'Remover',
+      title: t.removeTitle(participant.name),
+      message: t.removeMessage,
+      confirmLabel: t.remove,
       tone: 'danger',
     })
     if (!ok) return
@@ -305,7 +526,27 @@ function Participants({ token, view, reload }: ContentProps) {
     try {
       await api.removeParticipant(token, participant.id)
       await reload()
-      toast(`${participant.name} foi removido`)
+      toast(t.removed(participant.name))
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleReset(participant: AdminParticipant) {
+    const ok = await confirm({
+      title: t.resetTitle(participant.name),
+      message: t.resetMessage,
+      confirmLabel: t.reset,
+    })
+    if (!ok) return
+    setBusyId(participant.id)
+    setError(null)
+    try {
+      await api.resetParticipantLink(token, participant.id)
+      await reload()
+      toast(t.resetDone(participant.name))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -317,8 +558,8 @@ function Participants({ token, view, reload }: ContentProps) {
 
   return (
     <Card
-      title="Participantes"
-      description={`${participants.length} no grupo · ${withWishlist} ${withWishlist === 1 ? 'fez' : 'fizeram'} a lista de desejos`}
+      title={t.title}
+      description={t.description(participants.length, withWishlist)}
     >
       <ul className="flex flex-col divide-y divide-separator/60">
         {participants.map((participant) => (
@@ -327,39 +568,53 @@ function Participants({ token, view, reload }: ContentProps) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-headline font-medium">
                 {participant.name}
-                {participant.is_organizer && <span className="ml-2 text-footnote font-normal text-label-secondary">você</span>}
+                {participant.is_organizer && <span className="ml-2 text-footnote font-normal text-label-secondary">{t.you}</span>}
               </p>
               <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
                 <span className="inline-flex items-center gap-1">
                   {participant.has_wishlist ? <Check className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5" aria-hidden />}
-                  {participant.has_wishlist ? 'Fez a lista' : 'Sem lista'}
+                  {participant.has_wishlist ? t.hasWishlist : t.noWishlist}
                 </span>
+                {!participant.is_organizer && (
+                  <span className="inline-flex items-center gap-1">
+                    {participant.claimed ? <KeyRound className="size-3.5 text-success" aria-hidden /> : <Send className="size-3.5" aria-hidden />}
+                    {participant.claimed ? t.linkActive : t.linkNotOpened}
+                  </span>
+                )}
                 {!isOpen && (
                   <span className="inline-flex items-center gap-1">
                     {participant.revealed ? <Eye className="size-3.5 text-success" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
-                    {participant.revealed ? 'Já viu quem tirou' : 'Ainda não viu'}
+                    {participant.revealed ? t.revealed : t.notRevealed}
                   </span>
                 )}
               </p>
             </div>
-            {participant.access_token && !participant.is_organizer && (
+            {participant.claim_token && (
               <ShareButtons
                 compact
-                link={links.participant(participant.access_token)}
-                message={
-                  isOpen
-                    ? messages.personalLink(group.name, participant.name, participant.access_token)
-                    : messages.reminder(group.name, participant.name, participant.access_token)
-                }
-                copyLabel={`Copiar link de ${participant.name}`}
+                link={links.claim(participant.claim_token)}
+                message={share.claimLink(group.name, participant.name, participant.claim_token, !isOpen)}
+                copyLabel={t.copyLink(participant.name)}
               />
+            )}
+            {participant.claimed && !participant.is_organizer && !participant.revealed && (
+              <button
+                type="button"
+                onClick={() => handleReset(participant)}
+                disabled={busyId === participant.id}
+                aria-label={t.resetLabel(participant.name)}
+                title={t.reset}
+                className="inline-flex size-11 items-center justify-center rounded-full text-label-tertiary transition hover:bg-fill-strong hover:text-label disabled:opacity-50"
+              >
+                <RefreshCw className="size-5" aria-hidden />
+              </button>
             )}
             {isOpen && !participant.is_organizer && (
               <button
                 type="button"
                 onClick={() => handleRemove(participant)}
                 disabled={busyId === participant.id}
-                aria-label={`Remover ${participant.name}`}
+                aria-label={t.removeLabel(participant.name)}
                 className="inline-flex size-11 items-center justify-center rounded-full text-label-tertiary transition hover:bg-danger-soft hover:text-danger disabled:opacity-50"
               >
                 <Trash2 className="size-5" aria-hidden />
@@ -373,7 +628,7 @@ function Participants({ token, view, reload }: ContentProps) {
         <form onSubmit={handleAdd} className="mt-4 flex flex-col gap-2">
           <div className="flex gap-3">
             <label htmlFor="new-participant" className="sr-only">
-              Nome de quem você quer adicionar
+              {t.newNameLabel}
             </label>
             <input
               id="new-participant"
@@ -382,7 +637,7 @@ function Participants({ token, view, reload }: ContentProps) {
                 setName(event.target.value)
                 setError(null)
               }}
-              placeholder="Exemplo: João Silva"
+              placeholder={t.placeholder}
               maxLength={60}
               autoComplete="off"
               autoCapitalize="words"
@@ -391,10 +646,10 @@ function Participants({ token, view, reload }: ContentProps) {
               className="min-w-0 flex-1 rounded-field border border-transparent bg-field px-4 py-3 text-body shadow-soft placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none aria-invalid:border-danger"
             />
             <Button type="submit" variant={name.trim() ? 'primary' : 'secondary'} loading={adding} disabled={!name.trim()} icon={<Plus className="size-5" aria-hidden />}>
-              Adicionar
+              {t.add}
             </Button>
           </div>
-          <p className="px-1 text-footnote text-label-tertiary">Para quem não vai abrir o convite: você adiciona e envia o link pessoal.</p>
+          <p className="px-1 text-footnote text-label-tertiary">{t.addHint}</p>
         </form>
       )}
       {error && (
@@ -414,6 +669,7 @@ function Exclusions({ token, view, reload }: ContentProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nameOf = (id: string) => participants.find((p) => p.id === id)?.name ?? '?'
+  const t = useCopy(copy).exclusions
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true)
@@ -432,7 +688,7 @@ function Exclusions({ token, view, reload }: ContentProps) {
   function handleAdd(event: FormEvent) {
     event.preventDefault()
     if (!a || !b || a === b) return
-    const label = `${nameOf(a)} e ${nameOf(b)} não vão se tirar`
+    const label = t.added(nameOf(a), nameOf(b))
     void run(async () => {
       await api.addExclusion(token, a, b)
       setA('')
@@ -448,21 +704,19 @@ function Exclusions({ token, view, reload }: ContentProps) {
   }
 
   return (
-    <Card title="Quem não pode tirar quem" description="Opcional. Útil para casais ou para quem já sabe o presente um do outro.">
+    <Card title={t.title} description={t.description}>
       {exclusions.length > 0 && (
         <ul className="mb-4 flex flex-col gap-2">
           {exclusions.map((exclusion) => (
             <li key={`${exclusion.a}-${exclusion.b}`} className="flex items-center gap-3 rounded-field bg-field py-2 pr-2 pl-4 shadow-soft">
               <Ban className="size-4 shrink-0 text-label-tertiary" aria-hidden />
-              <span className="flex-1 text-body">
-                {nameOf(exclusion.a)} e {nameOf(exclusion.b)}
-              </span>
+              <span className="flex-1 text-body">{t.pair(nameOf(exclusion.a), nameOf(exclusion.b))}</span>
               <button
                 type="button"
-                onClick={() => run(() => api.removeExclusion(token, exclusion.a, exclusion.b), 'Restrição removida')}
+                onClick={() => run(() => api.removeExclusion(token, exclusion.a, exclusion.b), t.removed)}
                 disabled={busy}
                 className="inline-flex size-10 items-center justify-center rounded-full text-label-tertiary hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-                aria-label={`Remover restrição entre ${nameOf(exclusion.a)} e ${nameOf(exclusion.b)}`}
+                aria-label={t.removeLabel(nameOf(exclusion.a), nameOf(exclusion.b))}
               >
                 <X className="size-4" aria-hidden />
               </button>
@@ -471,17 +725,17 @@ function Exclusions({ token, view, reload }: ContentProps) {
         </ul>
       )}
       <form onSubmit={handleAdd} className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <select aria-label="Primeira pessoa" value={a} onChange={(event) => setA(event.target.value)} className={select} style={chevron}>
-          <option value="">Escolha alguém</option>
+        <select aria-label={t.first} value={a} onChange={(event) => setA(event.target.value)} className={select} style={chevron}>
+          <option value="">{t.choose}</option>
           {participants.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
         </select>
-        <span className="text-center text-subhead text-label-tertiary">não tira</span>
-        <select aria-label="Segunda pessoa" value={b} onChange={(event) => setB(event.target.value)} className={select} style={chevron}>
-          <option value="">Escolha alguém</option>
+        <span className="text-center text-subhead text-label-tertiary">{t.doesNotDraw}</span>
+        <select aria-label={t.second} value={b} onChange={(event) => setB(event.target.value)} className={select} style={chevron}>
+          <option value="">{t.choose}</option>
           {participants
             .filter((p) => p.id !== a)
             .map((p) => (
@@ -491,10 +745,10 @@ function Exclusions({ token, view, reload }: ContentProps) {
             ))}
         </select>
         <Button type="submit" variant={a && b ? 'primary' : 'secondary'} loading={busy} disabled={!a || !b || a === b}>
-          Adicionar
+          {t.add}
         </Button>
       </form>
-      <p className="mt-2 px-1 text-footnote text-label-tertiary">Vale para os dois lados: nenhum dos dois vai tirar o outro.</p>
+      <p className="mt-2 px-1 text-footnote text-label-tertiary">{t.hint}</p>
       {error && (
         <div className="mt-3">
           <FormError message={error} />
@@ -513,6 +767,7 @@ function DrawPanel({ token, view, reload }: ContentProps) {
   const locked = participants.some((p) => p.revealed && !p.is_organizer)
   const organizer = participants.find((p) => p.is_organizer)
   const withoutWishlist = participants.filter((p) => !p.has_wishlist).length
+  const t = useCopy(copy).draw
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true)
@@ -530,34 +785,31 @@ function DrawPanel({ token, view, reload }: ContentProps) {
 
   async function handleDraw() {
     const ok = await confirm({
-      title: `Sortear entre ${participants.length} pessoas?`,
-      message:
-        withoutWishlist > 0
-          ? `${withoutWishlist} ${withoutWishlist === 1 ? 'pessoa ainda não fez' : 'pessoas ainda não fizeram'} a lista de desejos, mas dá para fazer depois. Após o sorteio, ninguém mais entra no grupo.`
-          : 'Após o sorteio, ninguém mais entra no grupo.',
-      confirmLabel: 'Sortear agora',
+      title: t.confirmTitle(participants.length),
+      message: withoutWishlist > 0 ? t.withoutWishlist(withoutWishlist) : t.closesGroup,
+      confirmLabel: t.confirm,
     })
-    if (ok) void run(() => api.draw(token), 'Sorteio feito!')
+    if (ok) void run(() => api.draw(token), t.done)
   }
 
   async function handleUndo() {
     const ok = await confirm({
-      title: 'Desfazer o sorteio?',
-      message: 'O resultado atual é apagado e o grupo volta a aceitar pessoas. Será preciso sortear de novo.',
-      confirmLabel: 'Desfazer',
+      title: t.undoTitle,
+      message: t.undoMessage,
+      confirmLabel: t.undoConfirm,
       tone: 'danger',
     })
-    if (ok) void run(() => api.undoDraw(token), 'Sorteio desfeito')
+    if (ok) void run(() => api.undoDraw(token), t.undone)
   }
 
   if (group.status === 'drawn') {
     const percent = participants.length ? Math.round((revealedCount / participants.length) * 100) : 0
     return (
-      <Card title="Sorteio feito" description="Cada pessoa vê quem tirou pelo próprio link. Nem você sabe o resultado dos outros.">
+      <Card title={t.drawnTitle} description={t.drawnDescription}>
         <div className="flex flex-col gap-4">
           <div>
             <div className="flex justify-between text-subhead">
-              <span className="text-label-secondary">Já viram quem tiraram</span>
+              <span className="text-label-secondary">{t.revealedLabel}</span>
               <span className="font-semibold tabular-nums">
                 {revealedCount}/{participants.length}
               </span>
@@ -568,7 +820,7 @@ function DrawPanel({ token, view, reload }: ContentProps) {
               aria-valuenow={revealedCount}
               aria-valuemin={0}
               aria-valuemax={participants.length}
-              aria-label="Pessoas que já viram quem tiraram"
+              aria-label={t.revealedAria}
             >
               <div className="h-full rounded-full bg-success transition-all duration-500" style={{ width: `${percent}%` }} />
             </div>
@@ -579,17 +831,15 @@ function DrawPanel({ token, view, reload }: ContentProps) {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent px-5 text-headline font-semibold text-white hover:bg-accent-hover"
             >
               <Gift className="size-5" aria-hidden />
-              Ver quem eu tirei
+              {t.seeMine}
             </Link>
           )}
           <FormError message={error} />
           {locked ? (
-            <p className="text-center text-footnote text-label-tertiary">
-              Como alguém já viu quem tirou, o sorteio não pode mais ser desfeito.
-            </p>
+            <p className="text-center text-footnote text-label-tertiary">{t.locked}</p>
           ) : (
             <Button variant="ghost" onClick={handleUndo} loading={busy} icon={<RotateCcw className="size-5" aria-hidden />} className="text-danger! hover:bg-danger-soft!">
-              Desfazer sorteio
+              {t.undo}
             </Button>
           )}
         </div>
@@ -601,17 +851,13 @@ function DrawPanel({ token, view, reload }: ContentProps) {
 
   return (
     <Card
-      title="Sortear"
-      description={
-        missing > 0
-          ? `Faltam ${missing} ${missing === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`
-          : 'Quando todos tiverem entrado, faça o sorteio. Você pode desfazer depois, se precisar.'
-      }
+      title={t.title}
+      description={missing > 0 ? t.missing(missing) : t.ready}
     >
       <div className="flex flex-col gap-3">
         <FormError message={error} />
         <Button onClick={handleDraw} loading={busy} disabled={missing > 0} block icon={<Shuffle className="size-5" aria-hidden />}>
-          Fazer o sorteio
+          {t.run}
         </Button>
       </div>
     </Card>
@@ -623,12 +869,13 @@ function DeleteGroup({ token, groupName, inviteCode }: { token: string; groupNam
   const { toast, confirm } = useFeedback()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = useCopy(copy).deleteGroup
 
   async function handleDelete() {
     const ok = await confirm({
-      title: `Excluir "${groupName}"?`,
-      message: 'O grupo, os participantes, as listas de desejos e o sorteio são apagados para sempre. Não dá para desfazer.',
-      confirmLabel: 'Excluir grupo',
+      title: t.title(groupName),
+      message: t.message,
+      confirmLabel: t.confirm,
       tone: 'danger',
     })
     if (!ok) return
@@ -637,7 +884,7 @@ function DeleteGroup({ token, groupName, inviteCode }: { token: string; groupNam
     try {
       await api.deleteGroup(token)
       forgetGroups([token, ...getSavedGroups().filter((group) => group.inviteCode === inviteCode).map((group) => group.token)])
-      toast('Grupo excluído')
+      toast(t.done)
       navigate('/', { replace: true })
     } catch (err) {
       setError(errorMessage(err))
@@ -654,7 +901,7 @@ function DeleteGroup({ token, groupName, inviteCode }: { token: string; groupNam
         className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-subhead font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
       >
         <Trash2 className="size-4" aria-hidden />
-        Excluir grupo
+        {t.button}
       </button>
       <FormError message={error} />
     </div>

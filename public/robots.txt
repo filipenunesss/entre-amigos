@@ -3,3 +3,4 @@ Allow: /$
 Disallow: /invite/
 Disallow: /organizer/
 Disallow: /participant/
+Disallow: /claim/

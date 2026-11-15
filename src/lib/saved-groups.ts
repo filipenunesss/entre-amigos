@@ -1,4 +1,5 @@
-const KEY = 'entre-amigos:grupos'
+const KEY = 'entre-amigos:groups'
+const LEGACY_KEY = 'entre-amigos:grupos'
 
 export interface SavedGroup {
   name: string
@@ -10,6 +11,11 @@ export interface SavedGroup {
 
 export function getSavedGroups(): SavedGroup[] {
   try {
+    const legacy = localStorage.getItem(LEGACY_KEY)
+    if (legacy !== null) {
+      if (localStorage.getItem(KEY) === null) localStorage.setItem(KEY, legacy)
+      localStorage.removeItem(LEGACY_KEY)
+    }
     const raw = localStorage.getItem(KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed) ? (parsed as SavedGroup[]) : []

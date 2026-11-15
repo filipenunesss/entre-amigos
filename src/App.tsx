@@ -13,6 +13,7 @@ const router = createBrowserRouter([
       { path: 'invite/:code', lazy: async () => ({ Component: (await import('@/pages/join')).JoinPage }) },
       { path: 'organizer/:token', lazy: async () => ({ Component: (await import('@/pages/organizer')).OrganizerPage }) },
       { path: 'participant/:token', lazy: async () => ({ Component: (await import('@/pages/participant')).ParticipantPage }) },
+      { path: 'claim/:token', lazy: async () => ({ Component: (await import('@/pages/claim')).ClaimPage }) },
       { path: '*', lazy: async () => ({ Component: (await import('@/pages/not-found')).NotFoundPage }) },
     ],
   },

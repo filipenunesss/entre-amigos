@@ -1,4 +1,11 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy, useErrorText } from '@/i18n/use-locale'
+
+const copy = defineCopy({
+  pt: { optional: 'opcional' },
+  en: { optional: 'optional' },
+})
 
 const control =
   'w-full rounded-field border border-transparent bg-field px-4 py-3 text-body text-label shadow-soft placeholder:text-placeholder transition duration-200 ease-standard focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft aria-invalid:border-danger aria-invalid:focus:ring-danger-soft'
@@ -17,13 +24,15 @@ interface FieldShellProps extends FieldProps {
 }
 
 function FieldShell({ id, label, hint, error, optional, count, children }: FieldShellProps) {
+  const t = useCopy(copy)
+  const errorText = useErrorText()
   const showCount = count && count.length >= count.max * 0.6
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3 px-1">
         <label htmlFor={id} className="text-subhead font-medium text-label-secondary">
           {label}
-          {optional && <span className="ml-1.5 font-normal text-label-tertiary">· opcional</span>}
+          {optional && <span className="ml-1.5 font-normal text-label-tertiary">· {t.optional}</span>}
         </label>
         {showCount && (
           <span className={`text-footnote tabular-nums ${count.length >= count.max ? 'text-danger' : 'text-label-tertiary'}`} aria-hidden>
@@ -34,7 +43,7 @@ function FieldShell({ id, label, hint, error, optional, count, children }: Field
       {children}
       {error ? (
         <p id={`${id}-message`} role="alert" className="px-1 text-footnote text-danger">
-          {error}
+          {errorText(error)}
         </p>
       ) : hint ? (
         <div id={`${id}-message`} className="px-1 text-footnote text-label-tertiary">

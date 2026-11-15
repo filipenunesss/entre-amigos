@@ -1,6 +1,31 @@
 import { Input, Textarea } from '@/components/ui/field'
 import { formatBudget, formatMoneyInput, todayIso } from '@/lib/format'
 import type { FieldErrors } from '@/validation/forms'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy } from '@/i18n/use-locale'
+
+const copy = defineCopy({
+  pt: {
+    name: 'Nome do grupo',
+    namePlaceholder: 'Exemplo: Amigo secreto da firma',
+    date: 'Data da troca',
+    budget: 'Valor máximo do presente',
+    suggestions: 'Sugestões de valor',
+    notes: 'Observações',
+    notesPlaceholder: 'Exemplo: local da troca, tema dos presentes…',
+    notesHint: 'Todos do grupo vão ver.',
+  },
+  en: {
+    name: 'Group name',
+    namePlaceholder: 'Example: Office secret santa',
+    date: 'Exchange date',
+    budget: 'Gift budget',
+    suggestions: 'Suggested amounts',
+    notes: 'Notes',
+    notesPlaceholder: 'Example: where to meet, gift theme…',
+    notesHint: 'Everyone in the group will see this.',
+  },
+})
 
 export interface GroupFormValues {
   name: string
@@ -19,13 +44,14 @@ interface GroupFormFieldsProps {
 const budgetSuggestions = [3000, 5000, 10000, 15000]
 
 export function GroupFormFields({ values, errors, onChange, restrictPastDates = true }: GroupFormFieldsProps) {
+  const t = useCopy(copy)
   const set = (field: keyof GroupFormValues, value: string) => onChange({ ...values, [field]: value }, field)
 
   return (
     <>
       <Input
-        label="Nome do grupo"
-        placeholder="Exemplo: Amigo secreto da firma"
+        label={t.name}
+        placeholder={t.namePlaceholder}
         value={values.name}
         onChange={(event) => set('name', event.target.value)}
         error={errors.name}
@@ -35,7 +61,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
         required
       />
       <Input
-        label="Data da troca"
+        label={t.date}
         optional
         type="date"
         min={restrictPastDates ? todayIso() : undefined}
@@ -46,7 +72,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
       />
       <div className="flex flex-col gap-2">
         <Input
-          label="Valor máximo do presente"
+          label={t.budget}
           optional
           prefix="R$"
           placeholder="0,00"
@@ -56,7 +82,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
           onChange={(event) => set('budget', formatMoneyInput(event.target.value))}
           error={errors.budget}
         />
-        <div className="flex flex-wrap gap-2 px-1" role="group" aria-label="Sugestões de valor">
+        <div className="flex flex-wrap gap-2 px-1" role="group" aria-label={t.suggestions}>
           {budgetSuggestions.map((cents) => {
             const suggestion = formatMoneyInput(String(cents))
             const active = values.budget === suggestion
@@ -77,14 +103,14 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
         </div>
       </div>
       <Textarea
-        label="Observações"
+        label={t.notes}
         optional
-        placeholder="Exemplo: local da troca, tema dos presentes…"
+        placeholder={t.notesPlaceholder}
         value={values.notes}
         onChange={(event) => set('notes', event.target.value)}
         error={errors.notes}
         maxLength={1000}
-        hint="Todos do grupo vão ver."
+        hint={t.notesHint}
       />
     </>
   )

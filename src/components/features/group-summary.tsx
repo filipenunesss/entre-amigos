@@ -1,5 +1,12 @@
 import { Calendar, Users, Wallet } from 'lucide-react'
 import { formatBudget, formatCountdown, formatEventDate } from '@/lib/format'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy, useLocale } from '@/i18n/use-locale'
+
+const copy = defineCopy({
+  pt: { people: (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`, upTo: (value: string) => `Até ${value}` },
+  en: { people: (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`, upTo: (value: string) => `Up to ${value}` },
+})
 
 interface GroupSummaryProps {
   eventDate: string | null
@@ -8,8 +15,10 @@ interface GroupSummaryProps {
 }
 
 export function GroupSummary({ eventDate, budgetCents, participantCount }: GroupSummaryProps) {
-  const date = formatEventDate(eventDate)
-  const countdown = formatCountdown(eventDate)
+  const { locale } = useLocale()
+  const t = useCopy(copy)
+  const date = formatEventDate(eventDate, locale)
+  const countdown = formatCountdown(eventDate, locale)
   const budget = formatBudget(budgetCents)
   const chip = 'inline-flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5'
 
@@ -17,7 +26,7 @@ export function GroupSummary({ eventDate, budgetCents, participantCount }: Group
     <ul className="flex flex-wrap gap-2 text-subhead text-label-secondary">
       <li className={chip}>
         <Users className="size-4" aria-hidden />
-        {participantCount} {participantCount === 1 ? 'pessoa' : 'pessoas'}
+        {t.people(participantCount)}
       </li>
       {date && (
         <li className={chip}>
@@ -29,7 +38,7 @@ export function GroupSummary({ eventDate, budgetCents, participantCount }: Group
       {budget && (
         <li className={chip}>
           <Wallet className="size-4" aria-hidden />
-          Até {budget}
+          {t.upTo(budget)}
         </li>
       )}
     </ul>

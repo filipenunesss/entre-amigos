@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, Gift, Hourglass, LoaderCircle, UserPlus } from 'lucide-react'
+import { Check, CloudOff, Gift, Hourglass, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/field'
@@ -11,9 +11,87 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { GroupSummary } from '@/components/features/group-summary'
 import { useAutoRefresh } from '@/hooks/use-auto-refresh'
 import { useResource } from '@/hooks/use-resource'
-import { formatBudget, formatCountdown, links, messages } from '@/lib/format'
+import { formatBudget, formatCountdown, links, shareMessages } from '@/lib/format'
 import { forgetGroup, saveGroup } from '@/lib/saved-groups'
+import { paths } from '@/lib/routes'
 import { api, type Match, type ParticipantView } from '@/services/api'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
+
+const copy = defineCopy({
+  pt: {
+    hello: (name: string) => `Olá, ${name}`,
+    organizedBy: (name: string) => `Organizado por ${name}`,
+    joinedTitle: 'Pronto, você entrou!',
+    joinedDescription: 'Guarde este link: é por ele que você vai ver quem tirou. Mande para você mesmo no WhatsApp para não perder.',
+    copyMyLink: 'Copiar meu link',
+    waitingTitle: 'Aguardando o sorteio',
+    waitingText: (organizer: string | null) =>
+      `Quando ${organizer ?? 'quem organiza'} fizer o sorteio, é só voltar a este link para descobrir quem você tirou. Enquanto isso, capriche na sua lista de desejos.`,
+    participantsTitle: 'Quem participa',
+    participantsCount: (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'} no grupo`,
+    you: '(você)',
+    missingSomeone: 'Falta alguém? Mande o convite',
+    copyInvite: 'Copiar convite',
+    inviteCopied: 'Convite copiado',
+    youDrew: 'Você tirou',
+    giftUpTo: (budget: string) => `Presente de até ${budget}`,
+    exchange: (countdown: string) => `troca ${countdown}`,
+    wishlistOf: (name: string) => `Lista de desejos de ${name}`,
+    emptyWishlist: (name: string) => `${name} ainda não escreveu nada. Volte mais tarde para conferir.`,
+    hide: 'Esconder',
+    drawDone: 'O sorteio foi feito!',
+    alreadyRevealed: 'Você já viu, mas pode conferir de novo quando quiser.',
+    notRevealed: 'Garanta que ninguém está olhando a sua tela.',
+    reveal: 'Ver quem eu tirei',
+    saving: 'Salvando…',
+    saved: 'Salvo',
+    saveFailed: 'Não foi possível salvar.',
+    retry: 'Tentar de novo',
+    wishlistTitle: 'Sua lista de desejos',
+    wishlistDescription: 'Quem te tirou vai ver isto. Salva automaticamente enquanto você escreve.',
+    wishlistLabel: 'O que você gostaria de ganhar',
+    wishlistPlaceholder: 'Exemplo:\n• Livro de ficção científica\n• Camiseta tamanho M, cores escuras\n• Nada de chocolate',
+    wishlistHint: 'Dica: tamanhos, cores e o que você não gosta ajudam muito.',
+    openAdminPanel: 'Abrir painel do organizador',
+  },
+  en: {
+    hello: (name: string) => `Hi, ${name}`,
+    organizedBy: (name: string) => `Organized by ${name}`,
+    joinedTitle: "You're in!",
+    joinedDescription: "Keep this link: it's how you'll see who you drew. Send it to yourself on WhatsApp so you don't lose it.",
+    copyMyLink: 'Copy my link',
+    waitingTitle: 'Waiting for the draw',
+    waitingText: (organizer: string | null) =>
+      `Once ${organizer ?? 'the organizer'} runs the draw, just come back to this link to find out who you drew. In the meantime, make your wishlist great.`,
+    participantsTitle: "Who's in",
+    participantsCount: (count: number) => `${count} ${count === 1 ? 'person' : 'people'} in the group`,
+    you: '(you)',
+    missingSomeone: 'Someone missing? Send the invite',
+    copyInvite: 'Copy invite',
+    inviteCopied: 'Invite copied',
+    youDrew: 'You drew',
+    giftUpTo: (budget: string) => `Gift up to ${budget}`,
+    exchange: (countdown: string) => `exchange ${countdown === 'already passed' ? 'is over' : countdown}`,
+    wishlistOf: (name: string) => `${name}'s wishlist`,
+    emptyWishlist: (name: string) => `${name} hasn't written anything yet. Check back later.`,
+    hide: 'Hide',
+    drawDone: 'The draw is done!',
+    alreadyRevealed: "You've already seen it, but you can check again anytime.",
+    notRevealed: 'Make sure no one is looking at your screen.',
+    reveal: 'See who I drew',
+    saving: 'Saving…',
+    saved: 'Saved',
+    saveFailed: "Couldn't save.",
+    retry: 'Try again',
+    wishlistTitle: 'Your wishlist',
+    wishlistDescription: 'Whoever drew you will see this. It saves automatically as you type.',
+    wishlistLabel: 'What would you like to get',
+    wishlistPlaceholder: 'Example:\n• A sci-fi book\n• T-shirt, size M, dark colors\n• No chocolate, please',
+    wishlistHint: "Tip: sizes, colors and things you don't like help a lot.",
+    openAdminPanel: 'Open organizer panel',
+  },
+})
 
 export function ParticipantPage() {
   const { token = '' } = useParams()
@@ -43,27 +121,28 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
   const { group, me } = view
   const isOpen = group.status === 'open'
   const organizer = group.organizer_name && !me.is_organizer ? group.organizer_name : null
+  const t = useCopy(copy)
+  const { locale } = useLocale()
+  const messages = shareMessages(locale)
 
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <p className="text-subhead font-medium text-accent">Olá, {me.name}</p>
+        <p className="text-subhead font-medium text-accent">{t.hello(me.name)}</p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
-        {organizer && <p className="mt-1 text-subhead text-label-secondary">Organizado por {organizer}</p>}
+        {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
         <div className="mt-4">
           <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} />
         </div>
         {group.notes && (
           <p className="mt-4 rounded-field bg-bg-secondary px-4 py-3 text-body whitespace-pre-line text-label-secondary">{group.notes}</p>
         )}
+        {me.is_organizer && <OpenAdminPanel token={token} groupName={group.name} inviteCode={group.invite_code} />}
       </section>
 
       {justJoined && (
-        <Card
-          title="Pronto, você entrou!"
-          description="Guarde este link: é por ele que você vai ver quem tirou. Mande para você mesmo no WhatsApp para não perder."
-        >
-          <ShareButtons link={links.participant(token)} message={messages.personalLink(group.name, me.name, token)} copyLabel="Copiar meu link" />
+        <Card title={t.joinedTitle} description={t.joinedDescription}>
+          <ShareButtons link={links.participant(token)} message={messages.personalLink(group.name, me.name, token)} copyLabel={t.copyMyLink} />
         </Card>
       )}
 
@@ -73,11 +152,8 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
             <Hourglass className="size-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-headline font-semibold">Aguardando o sorteio</h2>
-            <p className="mt-1 text-subhead text-label-secondary">
-              Quando {organizer ?? 'quem organiza'} fizer o sorteio, é só voltar a este link para descobrir quem você tirou. Enquanto isso, capriche
-              na sua lista de desejos.
-            </p>
+            <h2 className="text-headline font-semibold">{t.waitingTitle}</h2>
+            <p className="mt-1 text-subhead text-label-secondary">{t.waitingText(organizer)}</p>
           </div>
         </section>
       ) : (
@@ -86,13 +162,13 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
 
       <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />
 
-      <Card title="Quem participa" description={`${view.participants.length} ${view.participants.length === 1 ? 'pessoa' : 'pessoas'} no grupo`}>
+      <Card title={t.participantsTitle} description={t.participantsCount(view.participants.length)}>
         <ul className="flex flex-wrap gap-2">
           {view.participants.map((name) => (
             <li key={name} className="inline-flex items-center gap-2 rounded-full bg-field py-1 pr-3.5 pl-1 text-subhead shadow-soft">
               <Avatar name={name} size="sm" />
               {name}
-              {name === me.name && <span className="text-label-tertiary">(você)</span>}
+              {name === me.name && <span className="text-label-tertiary">{t.you}</span>}
             </li>
           ))}
         </ul>
@@ -100,13 +176,13 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
           <div className="mt-5 border-t border-separator/60 pt-5">
             <p className="mb-3 inline-flex items-center gap-2 text-subhead font-medium">
               <UserPlus className="size-4 text-accent" aria-hidden />
-              Falta alguém? Mande o convite
+              {t.missingSomeone}
             </p>
             <ShareButtons
               link={links.invite(group.invite_code)}
               message={messages.invite(group, group.invite_code)}
-              copyLabel="Copiar convite"
-              copiedToast="Convite copiado"
+              copyLabel={t.copyInvite}
+              copiedToast={t.inviteCopied}
             />
           </div>
         )}
@@ -127,8 +203,11 @@ function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps)
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = useCopy(copy)
+  const { locale } = useLocale()
+  const errorText = useErrorText()
   const budget = formatBudget(budgetCents)
-  const countdown = formatCountdown(eventDate)
+  const countdown = formatCountdown(eventDate, locale)
 
   async function reveal() {
     setLoading(true)
@@ -155,34 +234,30 @@ function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps)
             transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
             className="text-center"
           >
-            <p className="text-subhead opacity-70">Você tirou</p>
+            <p className="text-subhead opacity-70">{t.youDrew}</p>
             <p className="mt-2 font-display text-large-title font-bold sm:text-hero">{match.name}</p>
             {(budget || countdown) && (
               <p className="mt-2 text-subhead opacity-70">
-                {[budget && `Presente de até ${budget}`, countdown && `troca ${countdown}`].filter(Boolean).join(' · ')}
+                {[budget && t.giftUpTo(budget), countdown && t.exchange(countdown)].filter(Boolean).join(' · ')}
               </p>
             )}
             <div className="mx-auto mt-5 max-w-md rounded-field bg-bg/10 p-4 text-left">
-              <p className="text-footnote font-medium opacity-70">Lista de desejos de {match.name}</p>
-              <p className="mt-1 text-body whitespace-pre-line">
-                {match.wishlist ?? `${match.name} ainda não escreveu nada. Volte mais tarde para conferir.`}
-              </p>
+              <p className="text-footnote font-medium opacity-70">{t.wishlistOf(match.name)}</p>
+              <p className="mt-1 text-body whitespace-pre-line">{match.wishlist ?? t.emptyWishlist(match.name)}</p>
             </div>
             <button type="button" onClick={() => setVisible(false)} className="mt-5 min-h-11 px-4 text-subhead font-medium opacity-70 hover:opacity-100">
-              Esconder
+              {t.hide}
             </button>
           </motion.div>
         ) : (
           <motion.div key="hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="text-center">
             <Gift className="mx-auto size-10" aria-hidden />
-            <h2 className="mt-3 text-title-2 font-semibold">O sorteio foi feito!</h2>
-            <p className="mx-auto mt-1 max-w-sm text-subhead opacity-70">
-              {alreadyRevealed ? 'Você já viu, mas pode conferir de novo quando quiser.' : 'Garanta que ninguém está olhando a sua tela.'}
-            </p>
+            <h2 className="mt-3 text-title-2 font-semibold">{t.drawDone}</h2>
+            <p className="mx-auto mt-1 max-w-sm text-subhead opacity-70">{alreadyRevealed ? t.alreadyRevealed : t.notRevealed}</p>
             <Button onClick={reveal} loading={loading} className="mt-5 bg-bg! text-label! hover:opacity-90">
-              Ver quem eu tirei
+              {t.reveal}
             </Button>
-            {error && <p className="mt-3 text-subhead text-danger">{error}</p>}
+            {error && <p className="mt-3 text-subhead text-danger">{errorText(error)}</p>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -197,6 +272,7 @@ function Wishlist({ token, initial, autoFocus }: { token: string; initial: strin
   const [state, setState] = useState<SaveState>('idle')
   const lastSaved = useRef(initial)
   const timer = useRef<number | undefined>(undefined)
+  const t = useCopy(copy)
 
   async function save(text: string) {
     window.clearTimeout(timer.current)
@@ -224,37 +300,82 @@ function Wishlist({ token, initial, autoFocus }: { token: string; initial: strin
     idle: null,
     saving: (
       <span className="inline-flex items-center gap-1.5">
-        <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Salvando…
+        <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> {t.saving}
       </span>
     ),
     saved: (
       <span className="inline-flex items-center gap-1.5 text-success">
-        <Check className="size-3.5" aria-hidden /> Salvo
+        <Check className="size-3.5" aria-hidden /> {t.saved}
       </span>
     ),
     error: (
       <span className="inline-flex flex-wrap items-center gap-1.5 text-danger">
-        <CloudOff className="size-3.5" aria-hidden /> Não foi possível salvar.
+        <CloudOff className="size-3.5" aria-hidden /> {t.saveFailed}
         <button type="button" className="font-medium underline" onClick={() => void save(value)}>
-          Tentar de novo
+          {t.retry}
         </button>
       </span>
     ),
   }[state]
 
   return (
-    <Card title="Sua lista de desejos" description="Quem te tirou vai ver isto. Salva automaticamente enquanto você escreve.">
+    <Card title={t.wishlistTitle} description={t.wishlistDescription}>
       <Textarea
-        label="O que você gostaria de ganhar"
-        placeholder={'Exemplo:\n• Livro de ficção científica\n• Camiseta tamanho M, cores escuras\n• Nada de chocolate'}
+        label={t.wishlistLabel}
+        placeholder={t.wishlistPlaceholder}
         value={value}
         onChange={(event) => handleChange(event.target.value)}
         onBlur={() => void save(value)}
         maxLength={2000}
         autoFocus={autoFocus}
-        hint={<span aria-live="polite">{status ?? 'Dica: tamanhos, cores e o que você não gosta ajudam muito.'}</span>}
+        hint={<span aria-live="polite">{status ?? t.wishlistHint}</span>}
         className="min-h-36"
       />
     </Card>
+  )
+}
+
+function OpenAdminPanel({ token, groupName, inviteCode }: { token: string; groupName: string; inviteCode: string }) {
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const t = useCopy(copy)
+  const errorText = useErrorText()
+
+  async function open() {
+    setLoading(true)
+    setError(null)
+    try {
+      const { admin_token } = await api.recoverAdmin(token)
+      saveGroup({
+        name: groupName,
+        role: 'admin',
+        token: admin_token,
+        inviteCode,
+      })
+      navigate(paths.organizer(admin_token))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado')
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-col items-start gap-2">
+      <button
+        type="button"
+        onClick={open}
+        disabled={loading}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-fill px-3.5 text-subhead font-medium text-label transition hover:bg-fill-strong disabled:opacity-60"
+      >
+        {loading ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Settings className="size-4" aria-hidden />}
+        {t.openAdminPanel}
+      </button>
+      {error && (
+        <p role="alert" className="px-1 text-footnote text-danger">
+          {errorText(error)}
+        </p>
+      )}
+    </div>
   )
 }

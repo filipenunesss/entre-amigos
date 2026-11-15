@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/field'
 import { FormError } from '@/components/ui/states'
 import { Avatar } from '@/components/ui/avatar'
 import { Emoji } from '@/components/ui/emoji'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy } from '@/i18n/use-locale'
 import { GroupFormFields, type GroupFormValues } from '@/components/features/group-form-fields'
 import { paths } from '@/lib/routes'
 import { api } from '@/services/api'
@@ -15,26 +17,68 @@ import { normalizeInviteCode } from '@/lib/format'
 import { forgetGroups, getSavedGroups, saveGroup } from '@/lib/saved-groups'
 import { collectErrors, createGroupForm, type FieldErrors } from '@/validation/forms'
 
-const steps = [
-  {
-    word: 'Crie',
-    gradient: 'from-[#ff5c5c] to-[#ff9f0a]',
-    text: 'Dê um nome ao grupo, escolha a data da troca e combine o valor do presente.',
+const gradients = ['from-[#ff5c5c] to-[#ff9f0a]', 'from-[#0a84ff] to-[#5e5ce6]', 'from-[#bf5af2] to-[#ff375f]']
+
+const copy = defineCopy({
+  pt: {
+    heroStart: 'O segredo',
+    heroEnd: 'está em quem você tira',
+    heroText: 'Organize o amigo secreto da sua turma em poucos minutos. Sem cadastro, sem aplicativo.',
+    heroCta: 'Criar um grupo',
+    howItWorks: 'Como funciona',
+    steps: [
+      { word: 'Crie', text: 'Dê um nome ao grupo, escolha a data da troca e combine o valor do presente.' },
+      { word: 'Convide', text: 'Mande o link no WhatsApp. Cada um entra com o nome e conta o que gostaria de ganhar.' },
+      { word: 'Sorteie', text: 'Em um toque, cada pessoa descobre só quem tirou. Nem quem organiza fica sabendo.' },
+    ],
+    yourGroups: 'Seus grupos',
+    youOrganize: 'Você organiza',
+    youParticipate: 'Você participa',
+    createTitle: 'Criar um grupo',
+    createDescription: 'Leva menos de um minuto. Você adiciona as pessoas em seguida.',
+    yourName: 'Seu nome',
+    yourNamePlaceholder: 'Exemplo: Ana Souza',
+    yourNameHint: 'Você também entra no sorteio.',
+    createButton: 'Criar grupo',
+    ticket: 'Convite',
+    inviteTitle: 'Recebeu um convite?',
+    inviteDescription: 'Digite o código ou cole o link que te enviaram.',
+    inviteCodeLabel: 'Código do convite',
+    inviteCodePlaceholder: 'Exemplo: K7M2QX9A',
+    join: 'Entrar',
   },
-  {
-    word: 'Convide',
-    gradient: 'from-[#0a84ff] to-[#5e5ce6]',
-    text: 'Mande o link no WhatsApp. Cada um entra com o nome e conta o que gostaria de ganhar.',
+  en: {
+    heroStart: 'The secret',
+    heroEnd: 'is in who you draw',
+    heroText: 'Organize your group’s secret santa in minutes. No sign-up, no app.',
+    heroCta: 'Create a group',
+    howItWorks: 'How it works',
+    steps: [
+      { word: 'Create', text: 'Name the group, pick the exchange date and agree on a gift budget.' },
+      { word: 'Invite', text: 'Share the link on WhatsApp. Everyone joins with their name and says what they’d like to get.' },
+      { word: 'Draw', text: 'In one tap, each person finds out only who they drew. Not even the organizer knows.' },
+    ],
+    yourGroups: 'Your groups',
+    youOrganize: 'You organize',
+    youParticipate: 'You participate',
+    createTitle: 'Create a group',
+    createDescription: 'Takes less than a minute. You add people right after.',
+    yourName: 'Your name',
+    yourNamePlaceholder: 'Example: Anna Smith',
+    yourNameHint: 'You’re in the draw too.',
+    createButton: 'Create group',
+    ticket: 'Invite',
+    inviteTitle: 'Got an invite?',
+    inviteDescription: 'Type the code or paste the link you received.',
+    inviteCodeLabel: 'Invite code',
+    inviteCodePlaceholder: 'Example: K7M2QX9A',
+    join: 'Join',
   },
-  {
-    word: 'Sorteie',
-    gradient: 'from-[#bf5af2] to-[#ff375f]',
-    text: 'Em um toque, cada pessoa descobre só quem tirou. Nem quem organiza fica sabendo.',
-  },
-]
+})
 
 export function HomePage() {
   const navigate = useNavigate()
+  const t = useCopy(copy)
   const [savedGroups, setSavedGroups] = useState(getSavedGroups)
   const [values, setValues] = useState<GroupFormValues>({ name: '', eventDate: '', budget: '', notes: '' })
   const [organizerName, setOrganizerName] = useState('')
@@ -105,23 +149,23 @@ export function HomePage() {
     <div className="flex flex-col gap-12">
       <section className="pt-4 text-center">
         <h1 className="mx-auto max-w-3xl font-display text-large-title font-bold text-balance sm:text-hero">
-          O segredo <Emoji name="shush" className="-mt-[0.15em] align-middle" /> está em quem você tira{' '}
+          {t.heroStart} <Emoji name="shush" className="-mt-[0.15em] align-middle" /> {t.heroEnd}{' '}
           <Emoji name="gift" className="-mt-[0.15em] animate-wiggle align-middle" />
         </h1>
         <p className="mx-auto mt-4 max-w-md text-body text-label-secondary">
-          Organize o amigo secreto da sua turma em poucos minutos. Sem cadastro, sem aplicativo.
+          {t.heroText}
         </p>
         <a
-          href="#criar"
+          href="#create"
           className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-button bg-accent px-6 text-headline font-semibold text-white transition hover:bg-accent-hover"
         >
-          Criar um grupo
+          {t.heroCta}
           <ArrowRight className="size-5" aria-hidden />
         </a>
       </section>
 
       {visibleGroups.length > 0 && (
-        <Card title="Seus grupos">
+        <Card title={t.yourGroups}>
           <ul className="-mx-2 grid md:grid-cols-2 md:gap-x-2">
             {visibleGroups.map((group) => (
               <li key={group.token}>
@@ -134,7 +178,7 @@ export function HomePage() {
                     <span className="block truncate text-headline font-medium">{group.name}</span>
                     <span className="inline-flex items-center gap-1 text-footnote text-label-secondary">
                       {group.role === 'admin' && <Settings className="size-3.5" aria-hidden />}
-                      {group.role === 'admin' ? 'Você organiza' : 'Você participa'}
+                      {group.role === 'admin' ? t.youOrganize : t.youParticipate}
                     </span>
                   </span>
                   <ChevronRight className="size-5 text-label-tertiary" aria-hidden />
@@ -145,15 +189,15 @@ export function HomePage() {
         </Card>
       )}
 
-      <section aria-label="Como funciona" className="rounded-card bg-bg-secondary px-6 py-8 sm:px-10 sm:py-10">
+      <section aria-label={t.howItWorks} className="rounded-card bg-bg-secondary px-6 py-8 sm:px-10 sm:py-10">
         <ol className="grid gap-7 sm:grid-cols-3 sm:gap-8">
-          {steps.map(({ word, gradient, text }, index) => (
+          {t.steps.map(({ word, text }, index) => (
             <li key={word}>
               <div aria-hidden className="flex items-center gap-3">
-                <span className={`bg-gradient-to-r ${gradient} bg-clip-text font-display text-title-2 font-bold text-transparent tabular-nums`}>
+                <span className={`bg-gradient-to-r ${gradients[index]} bg-clip-text font-display text-title-2 font-bold text-transparent tabular-nums`}>
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <span className={`h-1 w-10 rounded-full bg-gradient-to-r ${gradient}`} />
+                <span className={`h-1 w-10 rounded-full bg-gradient-to-r ${gradients[index]}`} />
               </div>
               <h3 className="mt-3 text-headline font-semibold">{word}</h3>
               <p className="mt-1 text-subhead text-label-secondary">{text}</p>
@@ -163,8 +207,8 @@ export function HomePage() {
       </section>
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div id="criar" className="scroll-mt-20">
-          <Card title="Criar um grupo" description="Leva menos de um minuto. Você adiciona as pessoas em seguida.">
+        <div id="create" className="scroll-mt-20">
+          <Card title={t.createTitle} description={t.createDescription}>
             <form onSubmit={handleCreate} className="flex flex-col gap-5" noValidate>
               <GroupFormFields
                 values={values}
@@ -175,15 +219,15 @@ export function HomePage() {
                 }}
               />
               <Input
-                label="Seu nome"
-                placeholder="Exemplo: Ana Souza"
+                label={t.yourName}
+                placeholder={t.yourNamePlaceholder}
                 value={organizerName}
                 onChange={(event) => {
                   setOrganizerName(event.target.value)
                   clearError('organizerName')
                 }}
                 error={errors.organizerName}
-                hint="Você também entra no sorteio."
+                hint={t.yourNameHint}
                 maxLength={60}
                 autoComplete="given-name"
                 autoCapitalize="words"
@@ -192,7 +236,7 @@ export function HomePage() {
               />
               <FormError message={formError} />
               <Button type="submit" loading={submitting} block>
-                Criar grupo
+                {t.createButton}
               </Button>
             </form>
           </Card>
@@ -205,12 +249,12 @@ export function HomePage() {
               <div>
                 <p className="inline-flex items-center gap-1.5 text-footnote font-semibold tracking-[0.14em] text-accent uppercase">
                   <Ticket className="size-4" aria-hidden />
-                  Convite
+                  {t.ticket}
                 </p>
                 <h2 id="invite-title" className="mt-2 text-title-2 font-semibold">
-                  Recebeu um convite?
+                  {t.inviteTitle}
                 </h2>
-                <p className="mt-1 text-subhead text-label-secondary">Digite o código ou cole o link que te enviaram.</p>
+                <p className="mt-1 text-subhead text-label-secondary">{t.inviteDescription}</p>
               </div>
               <span aria-hidden className="shrink-0 font-mono text-footnote text-label-tertiary tabular-nums">
                 Nº {inviteCode.padEnd(8, '•')}
@@ -218,7 +262,7 @@ export function HomePage() {
             </div>
             <form onSubmit={handleJoin} className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
               <label htmlFor="invite-code" className="sr-only">
-                Código do convite
+                {t.inviteCodeLabel}
               </label>
               <input
                 id="invite-code"
@@ -228,7 +272,7 @@ export function HomePage() {
                   event.preventDefault()
                   setInviteCode(normalizeInviteCode(event.clipboardData.getData('text')))
                 }}
-                placeholder="Exemplo: K7M2QX9A"
+                placeholder={t.inviteCodePlaceholder}
                 autoCapitalize="characters"
                 autoComplete="off"
                 autoCorrect="off"
@@ -238,7 +282,7 @@ export function HomePage() {
               />
               {inviteCode.length === 8 && (
                 <Button type="submit" className="animate-toast-in">
-                  Entrar
+                  {t.join}
                 </Button>
               )}
             </form>

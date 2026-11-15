@@ -37,7 +37,9 @@ const adminView = z.object({
       is_organizer: z.boolean(),
       has_wishlist: z.boolean(),
       revealed: z.boolean(),
+      claimed: z.boolean(),
       access_token: z.string().nullable(),
+      claim_token: z.string().nullable(),
     }),
   ),
   exclusions: z.array(z.object({ a: z.string(), b: z.string() })),
@@ -133,8 +135,20 @@ export const api = {
   addParticipant: (adminToken: string, name: string) =>
     call(
       rpc('add_participant', { p_admin_token: adminToken, p_name: name }),
-      z.object({ id: z.string(), participant_token: z.string() }),
+      z.object({ id: z.string(), claim_token: z.string() }),
     ),
+
+  resetParticipantLink: (adminToken: string, participantId: string) =>
+    call(
+      rpc('reset_participant_link', { p_admin_token: adminToken, p_participant_id: participantId }),
+      z.object({ claim_token: z.string() }),
+    ),
+
+  claimParticipant: (claimToken: string) =>
+    call(rpc('claim_participant', { p_claim_token: claimToken }), z.object({ participant_token: z.string() })),
+
+  recoverAdmin: (participantToken: string) =>
+    call(rpc('recover_admin', { p_token: participantToken }), z.object({ admin_token: z.string() })),
 
   removeParticipant: (adminToken: string, participantId: string) =>
     call(rpc('remove_participant', { p_admin_token: adminToken, p_participant_id: participantId })),

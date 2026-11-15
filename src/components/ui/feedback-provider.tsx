@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { CheckCircle2 } from 'lucide-react'
 import { FeedbackContext, type ConfirmOptions } from '@/hooks/use-feedback'
 import { Button } from './button'
+import { defineCopy } from '@/i18n/locale'
+import { useCopy } from '@/i18n/use-locale'
+
+const copy = defineCopy({ pt: { cancel: 'Cancelar' }, en: { cancel: 'Cancel' } })
 
 interface Toast {
   id: number
@@ -10,6 +14,7 @@ interface Toast {
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
+  const t = useCopy(copy)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [request, setRequest] = useState<ConfirmOptions | null>(null)
   const resolver = useRef<((value: boolean) => void) | null>(null)
@@ -69,7 +74,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             {request.message && <p className="mt-2 text-body text-label-secondary">{request.message}</p>}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={() => close(false)}>
-                Cancelar
+                {t.cancel}
               </Button>
               <Button
                 autoFocus
