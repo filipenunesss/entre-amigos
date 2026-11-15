@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight, ChevronRight, Settings } from 'lucide-react'
+import { ArrowRight, ChevronRight, Settings, Ticket } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
@@ -199,7 +199,23 @@ export function HomePage() {
         </div>
 
         <div className="md:sticky md:top-20">
-          <Card title="Recebeu um convite?" description="Digite o código ou cole o link que te enviaram.">
+          <section aria-labelledby="invite-title" className="ticket-stub bg-bg-secondary px-5 pt-6 pb-5 sm:px-6 sm:pb-6">
+            <div aria-hidden className="mb-5 border-t-2 border-dashed border-separator" />
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-footnote font-semibold tracking-[0.14em] text-accent uppercase">
+                  <Ticket className="size-4" aria-hidden />
+                  Convite
+                </p>
+                <h2 id="invite-title" className="mt-2 text-title-2 font-semibold">
+                  Recebeu um convite?
+                </h2>
+                <p className="mt-1 text-subhead text-label-secondary">Digite o código ou cole o link que te enviaram.</p>
+              </div>
+              <span aria-hidden className="shrink-0 font-mono text-footnote text-label-tertiary tabular-nums">
+                Nº {inviteCode.padEnd(8, '•')}
+              </span>
+            </div>
             <form onSubmit={handleJoin} className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
               <label htmlFor="invite-code" className="sr-only">
                 Código do convite
@@ -220,11 +236,13 @@ export function HomePage() {
                 enterKeyHint="go"
                 className="min-w-0 flex-1 rounded-field border border-transparent bg-field px-4 py-3 font-mono text-body tracking-[0.2em] uppercase shadow-soft placeholder:font-sans placeholder:tracking-normal placeholder:normal-case placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
               />
-              <Button type="submit" variant={inviteCode.length === 8 ? 'primary' : 'secondary'} disabled={inviteCode.length < 8}>
-                Entrar
-              </Button>
+              {inviteCode.length === 8 && (
+                <Button type="submit" className="animate-toast-in">
+                  Entrar
+                </Button>
+              )}
             </form>
-          </Card>
+          </section>
         </div>
       </div>
     </div>
