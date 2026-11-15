@@ -63,6 +63,14 @@ Scripts:
 | `pnpm lint` | Lint com Oxlint |
 | `pnpm typecheck` | Verificação de tipos |
 
+## Retenção de dados
+
+Uma rotina diária (`pg_cron`, 03:00 de Brasília) remove automaticamente:
+
+- Grupos sorteados 60 dias após a data da troca (ou após o sorteio, quando não há data)
+- Grupos não sorteados 60 dias após a data da troca, ou 180 dias após a criação quando não há data
+- Registros de limite de requisições com mais de 1 dia
+
 ## Banco de dados
 
 As migrations ficam em `supabase/migrations` e são aplicadas com a CLI do Supabase:
