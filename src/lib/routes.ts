@@ -1,0 +1,6 @@
+export const paths = {
+  home: '/',
+  invite: (code: string) => `/invite/${code}`,
+  organizer: (token: string) => `/organizer/${token}`,
+  participant: (token: string) => `/participant/${token}`,
+}

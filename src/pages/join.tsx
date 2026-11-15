@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { GroupSummary } from '@/components/features/group-summary'
 import { useResource } from '@/hooks/use-resource'
 import { findSavedByInvite, saveGroup } from '@/lib/saved-groups'
+import { paths } from '@/lib/routes'
 import { api, type GroupPreview } from '@/services/api'
 import { personName } from '@/validation/forms'
 
@@ -52,7 +53,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
     try {
       const result = await api.joinGroup(inviteCode, parsed.data)
       saveGroup({ name: group.name, role: 'participant', token: result.participant_token, inviteCode })
-      navigate(`/p/${result.participant_token}`, { replace: true, state: { justJoined: true } })
+      navigate(paths.participant(result.participant_token), { replace: true, state: { justJoined: true } })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Algo deu errado'
       setError(message)
@@ -87,7 +88,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
       {alreadyIn ? (
         <Card title="Você já está neste grupo" description="Encontramos sua participação salva neste aparelho.">
           <Link
-            to={saved.participant ? `/p/${saved.participant.token}` : `/organizar/${saved.admin?.token}`}
+            to={saved.participant ? paths.participant(saved.participant.token) : paths.organizer(saved.admin?.token ?? '')}
             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-accent px-5 text-headline font-semibold text-white hover:bg-accent-hover"
           >
             {saved.participant ? 'Abrir minha participação' : 'Abrir painel do organizador'}

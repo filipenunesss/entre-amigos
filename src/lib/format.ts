@@ -1,3 +1,5 @@
+import { paths } from '@/lib/routes'
+
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function formatBudget(cents: number | null) {
@@ -57,7 +59,7 @@ export function budgetToInput(cents: number | null) {
 }
 
 export function normalizeInviteCode(raw: string) {
-  const fromLink = raw.match(/convite\/([A-Za-z0-9]+)/)?.[1] ?? raw
+  const fromLink = raw.match(/(?:invite|convite)\/([A-Za-z0-9]+)/)?.[1] ?? raw
   return fromLink.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
 }
 
@@ -71,9 +73,9 @@ export function initials(name: string) {
 const appUrl = window.location.origin
 
 export const links = {
-  invite: (code: string) => `${appUrl}/convite/${code}`,
-  participant: (token: string) => `${appUrl}/p/${token}`,
-  admin: (token: string) => `${appUrl}/organizar/${token}`,
+  invite: (code: string) => `${appUrl}${paths.invite(code)}`,
+  participant: (token: string) => `${appUrl}${paths.participant(token)}`,
+  organizer: (token: string) => `${appUrl}${paths.organizer(token)}`,
 }
 
 export function whatsappUrl(text: string) {

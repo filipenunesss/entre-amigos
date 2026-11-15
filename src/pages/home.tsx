@@ -8,6 +8,7 @@ import { FormError } from '@/components/ui/states'
 import { Avatar } from '@/components/ui/avatar'
 import { Emoji } from '@/components/ui/emoji'
 import { GroupFormFields, type GroupFormValues } from '@/components/features/group-form-fields'
+import { paths } from '@/lib/routes'
 import { api } from '@/services/api'
 import { focusFirstInvalid } from '@/lib/dom'
 import { normalizeInviteCode } from '@/lib/format'
@@ -82,7 +83,7 @@ export function HomePage() {
       })
       saveGroup({ name: parsed.data.name, role: 'participant', token: result.participant_token, inviteCode: result.invite_code })
       saveGroup({ name: parsed.data.name, role: 'admin', token: result.admin_token, inviteCode: result.invite_code })
-      navigate(`/organizar/${result.admin_token}`, { state: { justCreated: true } })
+      navigate(paths.organizer(result.admin_token), { state: { justCreated: true } })
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Algo deu errado')
       setSubmitting(false)
@@ -91,7 +92,7 @@ export function HomePage() {
 
   function handleJoin(event: FormEvent) {
     event.preventDefault()
-    if (inviteCode.length === 8) navigate(`/convite/${inviteCode}`)
+    if (inviteCode.length === 8) navigate(paths.invite(inviteCode))
   }
 
   const visibleGroups = savedGroups.filter(
@@ -125,7 +126,7 @@ export function HomePage() {
             {visibleGroups.map((group) => (
               <li key={group.token}>
                 <Link
-                  to={group.role === 'admin' ? `/organizar/${group.token}` : `/p/${group.token}`}
+                  to={group.role === 'admin' ? paths.organizer(group.token) : paths.participant(group.token)}
                   className="flex items-center gap-3 rounded-field px-2 py-3 hover:bg-fill-strong"
                 >
                   <Avatar name={group.name} />

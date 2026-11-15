@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { CheckCircle2 } from 'lucide-react'
 import { FeedbackContext, type ConfirmOptions } from '@/hooks/use-feedback'
 import { Button } from './button'
@@ -7,6 +6,7 @@ import { Button } from './button'
 interface Toast {
   id: number
   message: string
+  leaving: boolean
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
@@ -18,7 +18,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string) => {
     const id = ++nextId.current
-    setToasts((current) => [...current.slice(-2), { id, message }])
+    setToasts((current) => [...current.slice(-2), { id, message, leaving: false }])
+    setTimeout(() => setToasts((current) => current.map((item) => (item.id === id ? { ...item, leaving: true } : item))), 2600)
     setTimeout(() => setToasts((current) => current.filter((item) => item.id !== id)), 2800)
   }, [])
 
@@ -87,22 +88,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
-        <AnimatePresence>
-          {toasts.map((item) => (
-            <motion.div
-              key={item.id}
-              layout
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.96 }}
-              transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-              className="flex items-center gap-2 rounded-full bg-label px-4 py-2.5 text-subhead font-medium text-bg shadow-raised"
-            >
-              <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
-              {item.message}
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {toasts.map((item) => (
+          <div
+            key={item.id}
+            className={`flex items-center gap-2 rounded-full bg-label px-4 py-2.5 text-subhead font-medium text-bg shadow-raised ${
+              item.leaving ? 'animate-toast-out' : 'animate-toast-in'
+            }`}
+          >
+            <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
+            {item.message}
+          </div>
+        ))}
       </div>
     </FeedbackContext.Provider>
   )

@@ -1,32 +1,77 @@
-# React + TypeScript + Vite
+# Entre Amigos
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicação web para organizar amigo secreto. O organizador cria o grupo, compartilha o convite e faz o sorteio. Cada participante vê apenas quem tirou. Não exige cadastro nem instalação.
 
-Currently, two official plugins are available:
+## Funcionalidades
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Criação de grupo com data da troca, valor máximo do presente e observações
+- Convite por link ou código de 8 caracteres
+- Lista de desejos por participante
+- Restrições de sorteio (pessoas que não podem se tirar)
+- Sorteio no servidor, com resultado visível apenas para cada participante
+- Acompanhamento de quem já viu o resultado
+- Tema claro e escuro
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19, TypeScript, Vite e Tailwind CSS 4
+- React Router com carregamento sob demanda das páginas
+- Supabase (Postgres) com toda a lógica em funções RPC
+- Zod para validação
+- Hospedagem na Vercel
 
-## Expanding the Oxlint configuration
+## Segurança
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+- Sem contas: o acesso é feito por tokens UUID aleatórios nos links do organizador e dos participantes
+- Tabelas com RLS ativo e sem acesso direto; leitura e escrita apenas pelas funções RPC, que validam o token em cada chamada
+- Sorteio com aleatoriedade criptográfica e bloqueio para desfazer depois que alguém já viu o resultado
+- Limite de requisições por IP nas operações públicas (IP armazenado apenas como hash)
+- Headers de segurança na Vercel: CSP restritiva, HSTS, `Referrer-Policy: no-referrer`, bloqueio de iframe e `noindex` nas páginas com token
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Rotas
+
+| Rota | Página |
+|---|---|
+| `/` | Início, criação de grupo e entrada por código |
+| `/invite/:code` | Convite para entrar no grupo |
+| `/organizer/:token` | Painel do organizador |
+| `/participant/:token` | Página do participante |
+
+## Desenvolvimento
+
+Requisitos: Node 22 e pnpm.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Variáveis de ambiente:
+
+| Variável | Descrição |
+|---|---|
+| `VITE_SUPABASE_URL` | URL do projeto Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Chave pública (anon) do projeto |
+
+Scripts:
+
+| Comando | Descrição |
+|---|---|
+| `pnpm dev` | Servidor de desenvolvimento |
+| `pnpm build` | Verificação de tipos e build de produção |
+| `pnpm lint` | Lint com Oxlint |
+| `pnpm typecheck` | Verificação de tipos |
+
+## Banco de dados
+
+As migrations ficam em `supabase/migrations` e são aplicadas com a CLI do Supabase:
+
+```bash
+supabase link --project-ref <ref>
+supabase db push
+```
+
+---
+
+Desenvolvido por [Piex Agency](https://piexagency.com.br).

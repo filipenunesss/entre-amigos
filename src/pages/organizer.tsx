@@ -14,6 +14,7 @@ import { useResource } from '@/hooks/use-resource'
 import { focusFirstInvalid } from '@/lib/dom'
 import { budgetToInput, links, messages } from '@/lib/format'
 import { forgetGroup, forgetGroups, getSavedGroups, saveGroup } from '@/lib/saved-groups'
+import { paths } from '@/lib/routes'
 import { api, type AdminParticipant, type AdminView } from '@/services/api'
 import { collectErrors, groupForm, personName, type FieldErrors } from '@/validation/forms'
 
@@ -83,7 +84,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
             Link do painel
           </button>
           {organizer?.access_token && (
-            <Link to={`/p/${organizer.access_token}`} className={pill}>
+            <Link to={paths.participant(organizer.access_token)} className={pill}>
               <ListChecks className="size-4" aria-hidden />
               Minha lista de desejos
             </Link>
@@ -97,8 +98,8 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
           description="Só com ele você gerencia o grupo. Mande para você mesmo no WhatsApp e não compartilhe com a turma."
         >
           <ShareButtons
-            link={links.admin(token)}
-            message={`Link do painel do amigo secreto "${group.name}" (não compartilhe): ${links.admin(token)}`}
+            link={links.organizer(token)}
+            message={`Link do painel do amigo secreto "${group.name}" (não compartilhe): ${links.organizer(token)}`}
             copyLabel="Copiar link do painel"
           />
         </Card>
@@ -509,6 +510,7 @@ function DrawPanel({ token, view, reload }: ContentProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revealedCount = participants.filter((p) => p.revealed).length
+  const locked = participants.some((p) => p.revealed && !p.is_organizer)
   const organizer = participants.find((p) => p.is_organizer)
   const withoutWishlist = participants.filter((p) => !p.has_wishlist).length
 
@@ -573,7 +575,7 @@ function DrawPanel({ token, view, reload }: ContentProps) {
           </div>
           {organizer?.access_token && (
             <Link
-              to={`/p/${organizer.access_token}`}
+              to={paths.participant(organizer.access_token)}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent px-5 text-headline font-semibold text-white hover:bg-accent-hover"
             >
               <Gift className="size-5" aria-hidden />
@@ -581,9 +583,15 @@ function DrawPanel({ token, view, reload }: ContentProps) {
             </Link>
           )}
           <FormError message={error} />
-          <Button variant="ghost" onClick={handleUndo} loading={busy} icon={<RotateCcw className="size-5" aria-hidden />} className="text-danger! hover:bg-danger-soft!">
-            Desfazer sorteio
-          </Button>
+          {locked ? (
+            <p className="text-center text-footnote text-label-tertiary">
+              Como alguém já viu quem tirou, o sorteio não pode mais ser desfeito.
+            </p>
+          ) : (
+            <Button variant="ghost" onClick={handleUndo} loading={busy} icon={<RotateCcw className="size-5" aria-hidden />} className="text-danger! hover:bg-danger-soft!">
+              Desfazer sorteio
+            </Button>
+          )}
         </div>
       </Card>
     )

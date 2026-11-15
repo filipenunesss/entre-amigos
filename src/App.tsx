@@ -1,21 +1,19 @@
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { Layout } from '@/app/layout'
+import { LoadingState } from '@/components/ui/states'
 import { HomePage } from '@/pages/home'
-import { JoinPage } from '@/pages/join'
-import { NotFoundPage } from '@/pages/not-found'
-import { OrganizerPage } from '@/pages/organizer'
-import { ParticipantPage } from '@/pages/participant'
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    hydrateFallbackElement: <LoadingState />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'convite/:code', element: <JoinPage /> },
-      { path: 'organizar/:token', element: <OrganizerPage /> },
-      { path: 'p/:token', element: <ParticipantPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { path: 'invite/:code', lazy: async () => ({ Component: (await import('@/pages/join')).JoinPage }) },
+      { path: 'organizer/:token', lazy: async () => ({ Component: (await import('@/pages/organizer')).OrganizerPage }) },
+      { path: 'participant/:token', lazy: async () => ({ Component: (await import('@/pages/participant')).ParticipantPage }) },
+      { path: '*', lazy: async () => ({ Component: (await import('@/pages/not-found')).NotFoundPage }) },
     ],
   },
 ])

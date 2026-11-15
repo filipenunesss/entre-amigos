@@ -23,17 +23,7 @@
     <meta property="og:locale" content="pt_BR" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Entre Amigos</title>
-    <script>
-      (function () {
-        var saved = null
-        try {
-          saved = localStorage.getItem('entre-amigos:tema')
-        } catch (e) {}
-        var dark = saved === 'dark'
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#ffffff'
-      })()
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
