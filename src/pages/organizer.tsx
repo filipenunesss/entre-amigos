@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Ban, Check, Eye, EyeOff, Gift, KeyRound, Link2, ListChecks, Pencil, Plus, RefreshCw, RotateCcw, Send, Shuffle, Trash2, X } from 'lucide-react'
+import { Ban, Check, Copy, Eye, EyeOff, Gift, KeyRound, Link2, ListChecks, Lock, Pencil, Plus, RefreshCw, RotateCcw, Send, ShieldAlert, Shuffle, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
@@ -27,10 +27,20 @@ const copy = defineCopy({
     edit: 'Editar',
     panelLink: 'Link do painel',
     myWishlist: 'Minha lista de desejos',
-    createdTitle: 'Grupo criado! Guarde este link',
+    createdTitle: 'Grupo criado! Agora convide a turma',
+    privateTitle: 'Seu acesso de organizador',
+    privateBadge: 'Só para você',
     panelLinkDescription:
-      'Com ele você gerencia o grupo. Mande para você mesmo no WhatsApp e não compartilhe com a turma. Se perder, dá para recuperar o painel pelo seu link pessoal, em Minha lista de desejos.',
-    copyPanelLink: 'Copiar link do painel',
+      'Este link controla o grupo inteiro. Não envie para a turma: para chamar as pessoas, use o convite acima. Guarde nas suas notas. Se perder, dá para recuperar pelo seu link pessoal, em Minha lista de desejos.',
+    copyPanelLink: 'Copiar meu link de organizador',
+    panelCopied: 'Link de organizador copiado. Não compartilhe.',
+    gate: {
+      title: 'Este é o painel de quem organiza',
+      message: (name: string) =>
+        `Este link dá controle total sobre "${name}": adicionar e remover pessoas, sortear e excluir o grupo. Se alguém te enviou este link para participar, entre pelo convite.`,
+      join: 'Entrar pelo convite',
+      confirm: 'Sou quem organiza',
+    },
     infoUpdated: 'Informações atualizadas',
     inviteTitle: 'Convide a turma',
     inviteDescription: 'Quem abrir o link entra no grupo com o próprio nome. A lista abaixo se atualiza sozinha.',
@@ -131,10 +141,20 @@ const copy = defineCopy({
     edit: 'Edit',
     panelLink: 'Panel link',
     myWishlist: 'My wishlist',
-    createdTitle: 'Group created! Keep this link',
+    createdTitle: 'Group created! Now invite everyone',
+    privateTitle: 'Your organizer access',
+    privateBadge: 'Only for you',
     panelLinkDescription:
-      "This is how you manage the group. Send it to yourself on WhatsApp and don't share it with the others. If you lose it, you can get the panel back from your personal link, under My wishlist.",
-    copyPanelLink: 'Copy panel link',
+      "This link controls the whole group. Don't send it to the others: to bring people in, use the invite above. Save it in your notes. If you lose it, you can get it back from your personal link, under My wishlist.",
+    copyPanelLink: 'Copy my organizer link',
+    panelCopied: "Organizer link copied. Don't share it.",
+    gate: {
+      title: 'This is the organizer panel',
+      message: (name: string) =>
+        `This link gives full control over "${name}": adding and removing people, running the draw and deleting the group. If someone sent you this link so you could take part, join through the invite instead.`,
+      join: 'Join through the invite',
+      confirm: "I'm the organizer",
+    },
     infoUpdated: 'Details updated',
     inviteTitle: 'Invite everyone',
     inviteDescription: 'Anyone who opens the link joins the group with their own name. The list below updates on its own.',
@@ -240,11 +260,12 @@ export function OrganizerPage() {
   const view = useResource(() => api.getAdminView(token), token)
   useAutoRefresh(view.reload, 15_000)
 
+  const [trusted, setTrusted] = useState(() => getSavedGroups().some((group) => group.role === 'admin' && group.token === token))
   const groupName = view.data?.group.name
   const inviteCode = view.data?.group.invite_code
   useEffect(() => {
-    if (groupName) saveGroup({ name: groupName, role: 'admin', token, inviteCode })
-  }, [groupName, inviteCode, token])
+    if (groupName && trusted) saveGroup({ name: groupName, role: 'admin', token, inviteCode })
+  }, [groupName, inviteCode, token, trusted])
 
   const gone = view.status === 'error' && view.error.includes('inválido')
   useEffect(() => {
@@ -253,8 +274,32 @@ export function OrganizerPage() {
 
   if (view.status === 'loading') return <LoadingState />
   if (view.status === 'error') return <ErrorState message={view.error} onRetry={view.reload} />
+  if (!trusted) return <OrganizerGate groupName={view.data.group.name} inviteCode={view.data.group.invite_code} onConfirm={() => setTrusted(true)} />
 
   return <OrganizerContent token={token} view={view.data} reload={view.reload} />
+}
+
+function OrganizerGate({ groupName, inviteCode, onConfirm }: { groupName: string; inviteCode: string; onConfirm: () => void }) {
+  const navigate = useNavigate()
+  const t = useCopy(copy)
+
+  return (
+    <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 text-center">
+      <span className="mb-2 inline-flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <ShieldAlert className="size-7" aria-hidden />
+      </span>
+      <h1 className="text-title-2 font-semibold">{t.gate.title}</h1>
+      <p className="max-w-md text-body text-label-secondary">{t.gate.message(groupName)}</p>
+      <div className="mt-4 flex w-full max-w-xs flex-col gap-3">
+        <Button onClick={() => navigate(paths.invite(inviteCode), { replace: true })} block>
+          {t.gate.join}
+        </Button>
+        <Button variant="ghost" onClick={onConfirm} block>
+          {t.gate.confirm}
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 interface ContentProps {
@@ -308,19 +353,6 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
         </div>
       </section>
 
-      {showAdminLink && (
-        <Card
-          title={justCreated ? t.createdTitle : t.panelLink}
-          description={t.panelLinkDescription}
-        >
-          <ShareButtons
-            link={links.organizer(token)}
-            message={share.organizerLink(group.name, token)}
-            copyLabel={t.copyPanelLink}
-          />
-        </Card>
-      )}
-
       {editing && (
         <EditGroup
           token={token}
@@ -336,7 +368,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
       <Progress view={view} />
 
       {isOpen && (
-        <Card title={t.inviteTitle} description={t.inviteDescription}>
+        <Card title={justCreated ? t.createdTitle : t.inviteTitle} description={t.inviteDescription}>
           <div className="flex flex-col gap-3">
             <div className="rounded-field bg-field px-4 py-3 text-center shadow-soft">
               <p className="text-footnote text-label-tertiary">{t.inviteCode}</p>
@@ -351,6 +383,8 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
           </div>
         </Card>
       )}
+
+      {showAdminLink && <PrivateAccess token={token} />}
 
       <Participants token={token} view={view} reload={reload} />
 
@@ -905,5 +939,35 @@ function DeleteGroup({ token, groupName, inviteCode }: { token: string; groupNam
       </button>
       <FormError message={error} />
     </div>
+  )
+}
+
+function PrivateAccess({ token }: { token: string }) {
+  const t = useCopy(copy)
+  const { toast } = useFeedback()
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(links.organizer(token))
+      toast(t.panelCopied)
+    } catch {
+      window.prompt(t.copyPanelLink, links.organizer(token))
+    }
+  }
+
+  return (
+    <section className="rounded-card border border-dashed border-separator p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="inline-flex items-center gap-2 text-headline font-semibold">
+          <Lock className="size-4 text-label-secondary" aria-hidden />
+          {t.privateTitle}
+        </h2>
+        <span className="rounded-full bg-fill px-2.5 py-1 text-footnote font-medium text-label-secondary">{t.privateBadge}</span>
+      </div>
+      <p className="mt-2 text-subhead text-label-secondary">{t.panelLinkDescription}</p>
+      <Button variant="secondary" onClick={copyLink} icon={<Copy className="size-5" aria-hidden />} className="mt-4" block>
+        {t.copyPanelLink}
+      </Button>
+    </section>
   )
 }
