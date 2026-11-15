@@ -1,0 +1,38 @@
+import { useEffect } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
+import { FeedbackProvider } from '@/components/ui/feedback-provider'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
+
+export function Layout() {
+  const { pathname } = useLocation()
+  const width = pathname === '/' ? 'max-w-5xl' : 'max-w-2xl'
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <FeedbackProvider>
+      <div className="flex min-h-dvh flex-col">
+        <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+          <div className="relative flex h-14 items-center justify-center px-5">
+            <Link to="/" className="group inline-flex items-center gap-2.5 text-headline font-semibold tracking-tight">
+              <img
+                src="/logo.svg"
+                alt=""
+                className="size-8 rounded-[9px] shadow-soft transition duration-300 ease-standard group-hover:-rotate-6 group-hover:scale-105"
+              />
+              Entre Amigos
+            </Link>
+            <div className="absolute inset-y-0 right-[max(1rem,env(safe-area-inset-right))] flex items-center">
+              <ThemeToggle />
+            </div>
+          </div>
+        </header>
+        <main className={`mx-auto w-full ${width} flex-1 px-5 pt-8 pb-24`}>
+          <Outlet />
+        </main>
+      </div>
+    </FeedbackProvider>
+  )
+}

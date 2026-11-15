@@ -1,0 +1,169 @@
+import { z } from 'zod'
+import { supabase } from '@/lib/supabase'
+
+const groupStatus = z.enum(['open', 'drawn'])
+
+const createGroupResult = z.object({
+  group_id: z.string(),
+  admin_token: z.string(),
+  invite_code: z.string(),
+  participant_token: z.string(),
+})
+
+const groupPreview = z.object({
+  name: z.string(),
+  event_date: z.string().nullable(),
+  budget_cents: z.number().nullable(),
+  status: groupStatus,
+  organizer_name: z.string().nullable(),
+  participants: z.array(z.string()),
+})
+
+const adminView = z.object({
+  group: z.object({
+    id: z.string(),
+    name: z.string(),
+    event_date: z.string().nullable(),
+    budget_cents: z.number().nullable(),
+    notes: z.string().nullable(),
+    invite_code: z.string(),
+    status: groupStatus,
+    drawn_at: z.string().nullable(),
+  }),
+  participants: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      is_organizer: z.boolean(),
+      has_wishlist: z.boolean(),
+      revealed: z.boolean(),
+      access_token: z.string().nullable(),
+    }),
+  ),
+  exclusions: z.array(z.object({ a: z.string(), b: z.string() })),
+})
+
+const participantView = z.object({
+  group: z.object({
+    name: z.string(),
+    event_date: z.string().nullable(),
+    budget_cents: z.number().nullable(),
+    notes: z.string().nullable(),
+    invite_code: z.string(),
+    status: groupStatus,
+    organizer_name: z.string().nullable(),
+  }),
+  me: z.object({
+    id: z.string(),
+    name: z.string(),
+    wishlist: z.string().nullable(),
+    is_organizer: z.boolean(),
+    revealed: z.boolean(),
+  }),
+  participants: z.array(z.string()),
+})
+
+const match = z.object({ name: z.string(), wishlist: z.string().nullable() })
+
+export type GroupPreview = z.infer<typeof groupPreview>
+export type AdminView = z.infer<typeof adminView>
+export type AdminParticipant = AdminView['participants'][number]
+export type ParticipantView = z.infer<typeof participantView>
+export type Match = z.infer<typeof match>
+
+export class ApiError extends Error {}
+
+type RpcResult = { data: unknown; error: { message: string } | null }
+
+async function call<T>(request: PromiseLike<RpcResult>, schema?: z.ZodType<T>): Promise<T> {
+  let result: RpcResult
+  try {
+    result = await request
+  } catch {
+    throw new ApiError('Sem conexão. Verifique sua internet e tente de novo.')
+  }
+  if (result.error) {
+    if (result.error.message.includes('invalid input syntax for type uuid')) throw new ApiError('Este link é inválido.')
+    throw new ApiError(result.error.message || 'Algo deu errado. Tente de novo.')
+  }
+  return schema ? schema.parse(result.data) : (undefined as T)
+}
+
+export function isGoneError(error: unknown) {
+  return error instanceof ApiError && error.message.includes('inválido')
+}
+
+export interface GroupInput {
+  name: string
+  eventDate: string | null
+  budgetCents: number | null
+  notes: string | null
+}
+
+function groupArgs(input: GroupInput) {
+  return {
+    p_name: input.name,
+    p_event_date: input.eventDate ?? undefined,
+    p_budget_cents: input.budgetCents ?? undefined,
+    p_notes: input.notes ?? undefined,
+  }
+}
+
+export const api = {
+  createGroup: (input: GroupInput & { organizerName: string }) =>
+    call(
+      supabase.rpc('create_group', { ...groupArgs(input), p_organizer_name: input.organizerName }),
+      createGroupResult,
+    ),
+
+  getGroupPreview: (inviteCode: string) =>
+    call(supabase.rpc('get_group_preview', { p_invite_code: inviteCode }), groupPreview),
+
+  joinGroup: (inviteCode: string, name: string) =>
+    call(
+      supabase.rpc('join_group', { p_invite_code: inviteCode, p_name: name }),
+      z.object({ participant_token: z.string() }),
+    ),
+
+  getAdminView: (adminToken: string) =>
+    call(supabase.rpc('get_admin_view', { p_admin_token: adminToken }), adminView),
+
+  updateGroup: (adminToken: string, input: GroupInput) =>
+    call(supabase.rpc('update_group', { p_admin_token: adminToken, ...groupArgs(input) })),
+
+  addParticipant: (adminToken: string, name: string) =>
+    call(
+      supabase.rpc('add_participant', { p_admin_token: adminToken, p_name: name }),
+      z.object({ id: z.string(), participant_token: z.string() }),
+    ),
+
+  removeParticipant: (adminToken: string, participantId: string) =>
+    call(supabase.rpc('remove_participant', { p_admin_token: adminToken, p_participant_id: participantId })),
+
+  addExclusion: (adminToken: string, a: string, b: string) =>
+    call(supabase.rpc('add_exclusion', { p_admin_token: adminToken, p_participant_a: a, p_participant_b: b })),
+
+  removeExclusion: (adminToken: string, a: string, b: string) =>
+    call(supabase.rpc('remove_exclusion', { p_admin_token: adminToken, p_participant_a: a, p_participant_b: b })),
+
+  draw: (adminToken: string) =>
+    call(supabase.rpc('draw', { p_admin_token: adminToken }), z.object({ participant_count: z.number() })),
+
+  undoDraw: (adminToken: string) => call(supabase.rpc('undo_draw', { p_admin_token: adminToken })),
+
+  deleteGroup: (adminToken: string) => call(supabase.rpc('delete_group', { p_admin_token: adminToken })),
+
+  getParticipantView: (token: string) =>
+    call(supabase.rpc('get_participant_view', { p_token: token }), participantView),
+
+  groupExists: (role: 'admin' | 'participant', token: string) =>
+    (role === 'admin' ? api.getAdminView(token) : api.getParticipantView(token)).then(
+      () => true,
+      (error: unknown) => !isGoneError(error),
+    ),
+
+  revealMatch: (token: string) => call(supabase.rpc('reveal_match', { p_token: token }), match),
+
+  updateWishlist: (token: string, wishlist: string) =>
+    call(supabase.rpc('update_wishlist', { p_token: token, p_wishlist: wishlist })),
+}

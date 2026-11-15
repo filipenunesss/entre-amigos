@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Organize o amigo secreto da sua turma em poucos minutos. O segredo está em quem você tira." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Entre Amigos" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Entre Amigos" />
+    <meta property="og:title" content="Entre Amigos" />
+    <meta property="og:description" content="Organize o amigo secreto da sua turma em poucos minutos. O segredo está em quem você tira." />
+    <meta property="og:url" content="https://entre-amigos-xi.vercel.app/" />
+    <meta property="og:image" content="https://entre-amigos-xi.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Entre Amigos</title>
+    <script>
+      (function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('entre-amigos:tema')
+        } catch (e) {}
+        var dark = saved === 'dark'
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#ffffff'
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
