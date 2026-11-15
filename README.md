@@ -84,4 +84,4 @@ supabase db push
 
 ---
 
-Desenvolvido por [Piex Agency](https://piexagency.com.br).
+Desenvolvido por [Piex Agency](https://www.piexagency.com.br).

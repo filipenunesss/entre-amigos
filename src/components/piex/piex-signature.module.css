@@ -1,0 +1,138 @@
+.root {
+  --cycle: 9s;
+  --stagger: 90ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+
+.logo,
+.alt {
+  grid-area: 1 / 1;
+}
+
+.logo,
+.word {
+  animation-duration: var(--cycle);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+.root[data-visible] .logo,
+.root[data-visible] .word {
+  animation-play-state: running;
+}
+
+.logo {
+  display: block;
+  width: var(--logo-width, 3rem);
+  aspect-ratio: var(--logo-ratio);
+  background-color: currentColor;
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in srgb, currentColor 35%, white) 50%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  mask: var(--logo-src) center / contain no-repeat;
+  -webkit-mask: var(--logo-src) center / contain no-repeat;
+  animation-name: logo-shine;
+}
+
+.swap .logo {
+  animation-name: logo-swap, logo-shine;
+}
+
+.alt {
+  white-space: nowrap;
+}
+
+.word {
+  display: inline-block;
+  animation-name: word-swap;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+
+@keyframes logo-shine {
+  0%,
+  8% {
+    background-position: 100% 0;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  32%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes logo-swap {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    animation-timing-function: var(--ease-in);
+  }
+  48% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-35%);
+  }
+  86% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(35%);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes word-swap {
+  0%,
+  44% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(0.6em);
+    animation-timing-function: var(--ease-out);
+  }
+  56% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    animation-timing-function: var(--ease-in);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(-0.5em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .word {
+    animation: none;
+  }
+  .alt {
+    visibility: hidden;
+  }
+}

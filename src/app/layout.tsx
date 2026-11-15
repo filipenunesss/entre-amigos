@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { FeedbackProvider } from '@/components/ui/feedback-provider'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LocaleToggle } from '@/components/ui/locale-toggle'
+import { PiexSignature } from '@/components/piex/piex-signature'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -33,9 +34,12 @@ export function Layout() {
             </div>
           </div>
         </header>
-        <main className={`mx-auto w-full ${width} flex-1 px-5 pt-8 pb-24`}>
+        <main className={`mx-auto w-full ${width} flex-1 px-5 pt-8 pb-16`}>
           <Outlet />
         </main>
+        <footer className="pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-label-tertiary">
+          <PiexSignature className="hover:text-label" />
+        </footer>
       </div>
     </FeedbackProvider>
   )
