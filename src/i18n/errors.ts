@@ -25,6 +25,7 @@ const en: Record<string, string> = {
   'Essa pessoa já viu quem tirou. O link dela não pode mais ser trocado':
     'This person has already seen who they drew. Their link can no longer be changed',
   'Este link não é de quem organiza o grupo': 'This link does not belong to the group organizer',
+  'Todos precisam ver quem tiraram antes de sortear de novo': 'Everyone needs to see who they drew before drawing again',
   'Informe o nome': 'Enter the name',
   'Nome inválido': 'Invalid name',
   'Use no máximo 60 caracteres': 'Use at most 60 characters',

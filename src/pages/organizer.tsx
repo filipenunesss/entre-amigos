@@ -122,6 +122,14 @@ const copy = defineCopy({
       seeMine: 'Ver quem eu tirei',
       locked: 'Como alguém já viu quem tirou, o sorteio não pode mais ser desfeito.',
       undo: 'Desfazer sorteio',
+      redraw: 'Sortear novamente',
+      redrawTitle: 'Sortear novamente?',
+      redrawMessage: (n: number) =>
+        `Todos os ${n} resultados atuais são apagados e um novo sorteio é feito na hora, evitando repetir quem tirou quem. Cada pessoa vai precisar abrir o próprio link de novo para ver quem tirou. Não dá para voltar ao resultado anterior.`,
+      redrawConfirm: 'Sortear novamente',
+      redrawn: 'Novo sorteio feito! Avise a turma para abrir os links de novo.',
+      redrawHint: 'Disponível porque todos já viram quem tiraram.',
+      redrawLocked: 'Para sortear novamente, todos precisam ver quem tiraram primeiro.',
       title: 'Sortear',
       missing: (n: number) => `Faltam ${n} ${n === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`,
       ready: 'Quando todos tiverem entrado, faça o sorteio. Você pode desfazer depois, se precisar.',
@@ -236,6 +244,14 @@ const copy = defineCopy({
       seeMine: 'See who I got',
       locked: 'Someone has already seen who they got, so the draw can no longer be undone.',
       undo: 'Undo draw',
+      redraw: 'Draw again',
+      redrawTitle: 'Draw again?',
+      redrawMessage: (n: number) =>
+        `All ${n} current results will be erased and a new draw will run right away, avoiding repeating who got whom. Everyone will need to open their own link again to see who they got. The previous result can't be restored.`,
+      redrawConfirm: 'Draw again',
+      redrawn: 'New draw complete! Tell everyone to open their links again.',
+      redrawHint: 'Available because everyone has seen who they got.',
+      redrawLocked: 'To draw again, everyone needs to see who they got first.',
       title: 'Draw',
       missing: (n: number) => `${n} more ${n === 1 ? 'person' : 'people'} needed to run the draw.`,
       ready: "Once everyone's in, run the draw. You can undo it later if you need to.",
@@ -836,6 +852,18 @@ function DrawPanel({ token, view, reload }: ContentProps) {
     if (ok) void run(() => api.undoDraw(token), t.undone)
   }
 
+  async function handleRedraw() {
+    const ok = await confirm({
+      title: t.redrawTitle,
+      message: t.redrawMessage(participants.length),
+      confirmLabel: t.redrawConfirm,
+      tone: 'danger',
+    })
+    if (ok) void run(() => api.redraw(token), t.redrawn)
+  }
+
+  const allRevealed = participants.length > 0 && revealedCount === participants.length
+
   if (group.status === 'drawn') {
     const percent = participants.length ? Math.round((revealedCount / participants.length) * 100) : 0
     return (
@@ -869,8 +897,17 @@ function DrawPanel({ token, view, reload }: ContentProps) {
             </Link>
           )}
           <FormError message={error} />
-          {locked ? (
-            <p className="text-center text-footnote text-label-tertiary">{t.locked}</p>
+          {allRevealed ? (
+            <div className="flex flex-col gap-2">
+              <Button variant="ghost" onClick={handleRedraw} loading={busy} icon={<Shuffle className="size-5" aria-hidden />} className="text-danger! hover:bg-danger-soft!">
+                {t.redraw}
+              </Button>
+              <p className="text-center text-footnote text-label-tertiary">{t.redrawHint}</p>
+            </div>
+          ) : locked ? (
+            <p className="text-center text-footnote text-label-tertiary">
+              {t.locked} {t.redrawLocked}
+            </p>
           ) : (
             <Button variant="ghost" onClick={handleUndo} loading={busy} icon={<RotateCcw className="size-5" aria-hidden />} className="text-danger! hover:bg-danger-soft!">
               {t.undo}

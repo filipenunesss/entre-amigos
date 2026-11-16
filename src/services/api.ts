@@ -164,6 +164,9 @@ export const api = {
 
   undoDraw: (adminToken: string) => call(rpc('undo_draw', { p_admin_token: adminToken })),
 
+  redraw: (adminToken: string) =>
+    call(rpc('redraw', { p_admin_token: adminToken }), z.object({ participant_count: z.number() })),
+
   deleteGroup: (adminToken: string) => call(rpc('delete_group', { p_admin_token: adminToken })),
 
   getParticipantView: (token: string) =>

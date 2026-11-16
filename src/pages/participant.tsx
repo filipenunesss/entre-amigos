@@ -209,6 +209,15 @@ function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps)
   const budget = formatBudget(budgetCents)
   const countdown = formatCountdown(eventDate, locale)
 
+  const [wasRevealed, setWasRevealed] = useState(alreadyRevealed)
+  if (wasRevealed !== alreadyRevealed) {
+    setWasRevealed(alreadyRevealed)
+    if (!alreadyRevealed) {
+      setMatch(null)
+      setVisible(false)
+    }
+  }
+
   async function reveal() {
     setLoading(true)
     setError(null)
