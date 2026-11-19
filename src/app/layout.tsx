@@ -18,13 +18,19 @@ export function Layout() {
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="relative flex h-14 items-center justify-center px-5">
-            <Link to="/" className="group inline-flex items-center gap-2.5 text-headline font-semibold tracking-tight">
+            <Link to="/" aria-label="Entre Amigos" className="group inline-flex items-center gap-2.5">
               <img
                 src="/logo.svg"
                 alt=""
                 className="size-8 rounded-[9px] shadow-soft transition duration-300 ease-standard group-hover:-rotate-6 group-hover:scale-105"
               />
-              Entre Amigos
+              <span aria-hidden className="font-display text-[1.1875rem] leading-none font-bold tracking-[-0.04em]">
+                entr
+                <span className="inline-block origin-[50%_59%] text-[#ff5c5c] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-180 group-focus-visible:rotate-180">
+                  a
+                </span>
+                migos
+              </span>
             </Link>
             <div className="absolute inset-y-0 left-[max(1rem,env(safe-area-inset-left))] flex items-center">
               <ThemeToggle />
