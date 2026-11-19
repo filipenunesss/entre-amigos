@@ -1,12 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { CalendarCheck, Eye, LogOut, Mail, ShieldAlert, Shuffle, Users } from 'lucide-react'
+import { CalendarCheck, Eye, LoaderCircle, LogOut, Mail, Search, ShieldAlert, Shuffle, Trash2, Users } from 'lucide-react'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
 import { ErrorState, FormError, LoadingState } from '@/components/ui/states'
+import { useFeedback } from '@/hooks/use-feedback'
 import { useResource } from '@/hooks/use-resource'
-import { adminClient, getAdminStats, sendMagicLink, type AdminStats, type DayStats, type Metric } from '@/lib/admin'
+import {
+  adminClient,
+  deleteGroup,
+  getAdminStats,
+  GROUPS_PAGE,
+  listGroups,
+  sendMagicLink,
+  type AdminGroup,
+  type AdminStats,
+  type DayStats,
+  type GroupFilter,
+  type Metric,
+} from '@/lib/admin'
 
 const number = new Intl.NumberFormat('pt-BR')
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
@@ -174,6 +188,8 @@ function Dashboard({ email }: { email: string }) {
       />
 
       {stats.status === 'loading' ? <LoadingState /> : <Overview stats={stats.data} days={days} />}
+
+      <GroupsCard onChange={() => void stats.reload()} />
     </div>
   )
 }
@@ -351,5 +367,162 @@ function BarChart({ data, metric, label }: { data: DayStats[]; metric: Metric; l
         </tbody>
       </table>
     </figure>
+  )
+}
+
+const filters: { value: GroupFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'open', label: 'Aguardando' },
+  { value: 'drawn', label: 'Sorteados' },
+]
+
+function GroupsCard({ onChange }: { onChange: () => void }) {
+  const { toast, confirm } = useFeedback()
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<GroupFilter>('all')
+  const [result, setResult] = useState<{ key: string; groups: AdminGroup[]; total: number; error: boolean } | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  const key = `${filter}:${query}`
+  const loading = result?.key !== key
+  const groups = loading ? [] : result.groups
+  const total = loading ? 0 : result.total
+
+  useEffect(() => {
+    let active = true
+    listGroups(query, filter, 0).then(
+      (page) => active && setResult({ key, groups: page.groups, total: page.total, error: false }),
+      () => active && setResult({ key, groups: [], total: 0, error: true }),
+    )
+    return () => {
+      active = false
+    }
+  }, [key, query, filter])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const page = await listGroups(query, filter, groups.length)
+      setResult((current) => current && { ...current, groups: [...current.groups, ...page.groups], total: page.total })
+    } catch {
+      toast('Não foi possível carregar mais grupos.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  async function handleDelete(group: AdminGroup) {
+    const ok = await confirm({
+      title: `Excluir "${group.name}"?`,
+      message: 'O grupo, os participantes e o sorteio são apagados para sempre, e os links deixam de funcionar. Os totais do painel continuam contando.',
+      confirmLabel: 'Excluir grupo',
+      tone: 'danger',
+    })
+    if (!ok) return
+    setDeleting(group.id)
+    try {
+      await deleteGroup(group.id)
+      setResult((current) => current && { ...current, groups: current.groups.filter((item) => item.id !== group.id), total: current.total - 1 })
+      toast('Grupo excluído')
+      onChange()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Não foi possível excluir o grupo.')
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  return (
+    <Card title="Grupos" description="Nome, código e números de cada grupo. Participantes, listas e resultados não aparecem aqui.">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="relative flex-1">
+          <span className="sr-only">Buscar por nome ou código</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label-tertiary" aria-hidden />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar por nome ou código"
+            className="w-full rounded-field border border-transparent bg-field py-3 pr-4 pl-11 text-body shadow-soft placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
+          />
+        </label>
+        <Segmented label="Situação" options={filters} value={filter} onChange={(value) => setFilter(value as GroupFilter)} />
+      </div>
+
+      <div className="mt-5" aria-live="polite">
+        {loading ? (
+          <div className="flex justify-center py-10">
+            <LoaderCircle className="size-6 animate-spin text-label-tertiary" aria-hidden />
+          </div>
+        ) : result.error ? (
+          <p className="py-8 text-center text-subhead text-label-secondary">Não foi possível carregar os grupos.</p>
+        ) : groups.length === 0 ? (
+          <p className="py-8 text-center text-subhead text-label-secondary">Nenhum grupo encontrado.</p>
+        ) : (
+          <>
+            <p className="mb-3 px-1 text-footnote text-label-tertiary">
+              {number.format(total)} {total === 1 ? 'grupo' : 'grupos'}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {groups.map((group) => (
+                <GroupRow key={group.id} group={group} deleting={deleting === group.id} onDelete={() => void handleDelete(group)} />
+              ))}
+            </ul>
+            {groups.length < total && (
+              <Button variant="ghost" block onClick={() => void loadMore()} loading={loadingMore} className="mt-3">
+                Carregar mais {Math.min(GROUPS_PAGE, total - groups.length)}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function GroupRow({ group, deleting, onDelete }: { group: AdminGroup; deleting: boolean; onDelete: () => void }) {
+  const created = formatDay(group.created_at.slice(0, 10))
+  const exchange = group.event_date ? formatDay(group.event_date) : null
+  const drawn = group.status === 'drawn'
+
+  return (
+    <li className="flex items-center gap-3 rounded-field bg-field p-3 pr-2 shadow-soft sm:p-4 sm:pr-3">
+      <Avatar name={group.name} className="max-sm:hidden" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-headline font-semibold">{group.name}</p>
+        <p className="mt-0.5 truncate text-footnote text-label-tertiary">
+          <span className="font-mono">{group.invite_code}</span> · criado em {created}
+          {exchange && ` · troca em ${exchange}`}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5 text-footnote">
+          <span className="inline-flex items-center gap-1 rounded-full bg-fill px-2.5 py-1 text-label-secondary">
+            <Users className="size-3.5" aria-hidden />
+            {group.participants} {group.participants === 1 ? 'pessoa' : 'pessoas'}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${drawn ? 'bg-success-soft text-success' : 'bg-fill text-label-secondary'}`}
+          >
+            {drawn ? <Shuffle className="size-3.5" aria-hidden /> : <CalendarCheck className="size-3.5" aria-hidden />}
+            {drawn ? `Sorteado · ${group.revealed}/${group.participants} viram` : 'Aguardando sorteio'}
+          </span>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={deleting}
+        aria-label={`Excluir ${group.name}`}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-label-tertiary transition hover:bg-danger-soft hover:text-danger disabled:opacity-50"
+      >
+        {deleting ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Trash2 className="size-5" aria-hidden />}
+      </button>
+    </li>
   )
 }

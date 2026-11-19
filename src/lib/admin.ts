@@ -54,3 +54,38 @@ export async function getAdminStats(days: number) {
   if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os números.')
   return stats.parse(data)
 }
+
+const adminGroup = z.object({
+  id: z.string(),
+  name: z.string(),
+  invite_code: z.string(),
+  status: z.enum(['open', 'drawn']),
+  event_date: z.string().nullable(),
+  created_at: z.string(),
+  drawn_at: z.string().nullable(),
+  participants: z.number(),
+  revealed: z.number(),
+})
+
+const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })
+
+export type AdminGroup = z.infer<typeof adminGroup>
+export type GroupFilter = 'all' | 'open' | 'drawn'
+
+export const GROUPS_PAGE = 20
+
+export async function listGroups(search: string, filter: GroupFilter, offset: number) {
+  const { data, error } = await adminClient.rpc('admin_list_groups', {
+    p_search: search || null,
+    p_status: filter === 'all' ? null : filter,
+    p_limit: GROUPS_PAGE,
+    p_offset: offset,
+  })
+  if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os grupos.')
+  return groupList.parse(data)
+}
+
+export async function deleteGroup(id: string) {
+  const { error } = await adminClient.rpc('admin_delete_group', { p_group_id: id })
+  if (error) throw new Error('Não foi possível excluir o grupo.')
+}
