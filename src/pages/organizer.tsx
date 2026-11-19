@@ -107,8 +107,8 @@ const copy = defineCopy({
     draw: {
       confirmTitle: (n: number) => `Sortear entre ${n} pessoas?`,
       withoutWishlist: (n: number) =>
-        `${n} ${n === 1 ? 'pessoa ainda não fez' : 'pessoas ainda não fizeram'} a lista de desejos, mas dá para fazer depois. Após o sorteio, ninguém mais entra no grupo.`,
-      closesGroup: 'Após o sorteio, ninguém mais entra no grupo.',
+        `${n} ${n === 1 ? 'pessoa ainda não fez' : 'pessoas ainda não fizeram'} a lista de desejos, mas dá para fazer depois. Após o sorteio, ninguém mais entra no grupo, e ele não pode ser desfeito depois que alguém, inclusive você, ver o resultado.`,
+      closesGroup: 'Após o sorteio, ninguém mais entra no grupo. E, assim que alguém ver quem tirou, inclusive você, ele não pode mais ser desfeito.',
       confirm: 'Sortear agora',
       done: 'Sorteio feito!',
       undoTitle: 'Desfazer o sorteio?',
@@ -120,7 +120,7 @@ const copy = defineCopy({
       revealedLabel: 'Já viram quem tiraram',
       revealedAria: 'Pessoas que já viram quem tiraram',
       seeMine: 'Ver quem eu tirei',
-      locked: 'Como alguém já viu quem tirou, o sorteio não pode mais ser desfeito.',
+      locked: 'Como alguém já viu quem tirou (inclusive quem organiza), o sorteio não pode mais ser desfeito.',
       undo: 'Desfazer sorteio',
       redraw: 'Sortear novamente',
       redrawTitle: 'Sortear novamente?',
@@ -229,8 +229,8 @@ const copy = defineCopy({
     draw: {
       confirmTitle: (n: number) => `Draw among ${n} people?`,
       withoutWishlist: (n: number) =>
-        `${n} ${n === 1 ? "person hasn't" : "people haven't"} made a wishlist yet, but they can do it later. After the draw, no one else can join the group.`,
-      closesGroup: 'After the draw, no one else can join the group.',
+        `${n} ${n === 1 ? "person hasn't" : "people haven't"} made a wishlist yet, but they can do it later. After the draw, no one else can join the group, and it can't be undone once anyone, you included, sees the result.`,
+      closesGroup: 'After the draw, no one else can join the group. Once anyone sees who they got, you included, it can no longer be undone.',
       confirm: 'Draw now',
       done: 'Draw complete!',
       undoTitle: 'Undo the draw?',
@@ -242,7 +242,7 @@ const copy = defineCopy({
       revealedLabel: 'Saw who they got',
       revealedAria: 'People who have seen who they got',
       seeMine: 'See who I got',
-      locked: 'Someone has already seen who they got, so the draw can no longer be undone.',
+      locked: 'Someone has already seen who they got (organizer included), so the draw can no longer be undone.',
       undo: 'Undo draw',
       redraw: 'Draw again',
       redrawTitle: 'Draw again?',
@@ -346,11 +346,8 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
         <p className="text-subhead font-medium text-accent">{t.eyebrow}</p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         <div className="mt-4">
-          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} />
+          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} notes={group.notes} />
         </div>
-        {group.notes && (
-          <p className="mt-4 rounded-field bg-bg-secondary px-4 py-3 text-body whitespace-pre-line text-label-secondary">{group.notes}</p>
-        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditing((v) => !v)} className={pill} aria-expanded={editing}>
             <Pencil className="size-4" aria-hidden />
@@ -814,7 +811,7 @@ function DrawPanel({ token, view, reload }: ContentProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revealedCount = participants.filter((p) => p.revealed).length
-  const locked = participants.some((p) => p.revealed && !p.is_organizer)
+  const locked = participants.some((p) => p.revealed)
   const organizer = participants.find((p) => p.is_organizer)
   const withoutWishlist = participants.filter((p) => !p.has_wishlist).length
   const t = useCopy(copy).draw
