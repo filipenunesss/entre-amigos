@@ -1,5 +1,5 @@
 {
-  "name": "entre-amigos",
+  "name": "entramigos",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@supabase/supabase-js": "2.118.0",
+    "@vercel/analytics": "2.0.1",
     "lucide-react": "^1.73.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",

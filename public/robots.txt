@@ -4,3 +4,4 @@ Disallow: /invite/
 Disallow: /organizer/
 Disallow: /participant/
 Disallow: /claim/
+Disallow: /admin

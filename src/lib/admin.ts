@@ -1,0 +1,56 @@
+import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+
+export const adminClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+  auth: {
+    flowType: 'pkce',
+    storageKey: 'entramigos:admin',
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+})
+
+const day = z.object({
+  day: z.string(),
+  groups_created: z.number(),
+  participants_joined: z.number(),
+  draws: z.number(),
+  reveals: z.number(),
+})
+
+const stats = z.object({
+  totals: z.object({
+    groups_created: z.number(),
+    participants_joined: z.number(),
+    draws: z.number(),
+    reveals: z.number(),
+    since: z.string().nullable(),
+  }),
+  active: z.object({
+    groups: z.number(),
+    open: z.number(),
+    drawn: z.number(),
+    participants: z.number(),
+    avg_group_size: z.number(),
+  }),
+  days: z.array(day),
+})
+
+export type AdminStats = z.infer<typeof stats>
+export type DayStats = z.infer<typeof day>
+export type Metric = Exclude<keyof DayStats, 'day'>
+
+export async function sendMagicLink(email: string) {
+  const { error } = await adminClient.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: `${window.location.origin}/admin` },
+  })
+  if (error) throw new Error(error.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível enviar o link.')
+}
+
+export async function getAdminStats(days: number) {
+  const { data, error } = await adminClient.rpc('get_admin_stats', { p_days: days })
+  if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os números.')
+  return stats.parse(data)
+}

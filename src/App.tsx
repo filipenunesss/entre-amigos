@@ -14,6 +14,7 @@ const router = createBrowserRouter([
       { path: 'organizer/:token', lazy: async () => ({ Component: (await import('@/pages/organizer')).OrganizerPage }) },
       { path: 'participant/:token', lazy: async () => ({ Component: (await import('@/pages/participant')).ParticipantPage }) },
       { path: 'claim/:token', lazy: async () => ({ Component: (await import('@/pages/claim')).ClaimPage }) },
+      { path: 'admin', lazy: async () => ({ Component: (await import('@/pages/admin')).AdminPage }) },
       { path: '*', lazy: async () => ({ Component: (await import('@/pages/not-found')).NotFoundPage }) },
     ],
   },

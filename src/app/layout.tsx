@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { Analytics } from '@vercel/analytics/react'
 import { FeedbackProvider } from '@/components/ui/feedback-provider'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LocaleToggle } from '@/components/ui/locale-toggle'
 import { PiexSignature } from '@/components/piex/piex-signature'
+import { redactEvent } from '@/lib/analytics'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -47,6 +49,7 @@ export function Layout() {
           <PiexSignature className="hover:text-label" />
         </footer>
       </div>
+      <Analytics beforeSend={redactEvent} />
     </FeedbackProvider>
   )
 }
