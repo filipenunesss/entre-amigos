@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, Gift, Hourglass, LoaderCircle, Settings, UserPlus } from 'lucide-react'
+import { Check, CloudOff, Gift, Hourglass, ImageDown, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/field'
@@ -9,11 +9,13 @@ import { Avatar } from '@/components/ui/avatar'
 import { ShareButtons } from '@/components/ui/share-buttons'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { GroupSummary } from '@/components/features/group-summary'
+import { MatchCardSheet } from '@/components/features/match-card-sheet'
 import { useAutoRefresh } from '@/hooks/use-auto-refresh'
 import { useResource } from '@/hooks/use-resource'
 import { formatBudget, formatCountdown, links, shareMessages } from '@/lib/format'
 import { forgetGroup, saveGroup } from '@/lib/saved-groups'
 import { paths } from '@/lib/routes'
+import type { MatchCardData } from '@/lib/match-card'
 import { api, type Match, type ParticipantView } from '@/services/api'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
@@ -40,6 +42,7 @@ const copy = defineCopy({
     wishlistOf: (name: string) => `Lista de desejos de ${name}`,
     emptyWishlist: (name: string) => `${name} ainda não escreveu nada. Volte mais tarde para conferir.`,
     hide: 'Esconder',
+    saveCard: 'Salvar cartão',
     drawDone: 'O sorteio foi feito!',
     alreadyRevealed: 'Você já viu, mas pode conferir de novo quando quiser.',
     notRevealed: 'Garanta que ninguém está olhando a sua tela.',
@@ -76,6 +79,7 @@ const copy = defineCopy({
     wishlistOf: (name: string) => `${name}'s wishlist`,
     emptyWishlist: (name: string) => `${name} hasn't written anything yet. Check back later.`,
     hide: 'Hide',
+    saveCard: 'Save card',
     drawDone: 'The draw is done!',
     alreadyRevealed: "You've already seen it, but you can check again anytime.",
     notRevealed: 'Make sure no one is looking at your screen.',
@@ -132,11 +136,8 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
         <div className="mt-4">
-          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} />
+          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} notes={group.notes} />
         </div>
-        {group.notes && (
-          <p className="mt-4 rounded-field bg-bg-secondary px-4 py-3 text-body whitespace-pre-line text-label-secondary">{group.notes}</p>
-        )}
         {me.is_organizer && <OpenAdminPanel token={token} groupName={group.name} inviteCode={group.invite_code} />}
       </section>
 
@@ -157,7 +158,15 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
           </div>
         </section>
       ) : (
-        <Reveal token={token} alreadyRevealed={me.revealed} budgetCents={group.budget_cents} eventDate={group.event_date} />
+        <Reveal
+          token={token}
+          alreadyRevealed={me.revealed}
+          groupName={group.name}
+          inviteCode={group.invite_code}
+          budgetCents={group.budget_cents}
+          eventDate={group.event_date}
+          notes={group.notes}
+        />
       )}
 
       <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />
@@ -194,15 +203,19 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
 interface RevealProps {
   token: string
   alreadyRevealed: boolean
+  groupName: string
+  inviteCode: string
   budgetCents: number | null
   eventDate: string | null
+  notes: string | null
 }
 
-function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps) {
+function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, eventDate, notes }: RevealProps) {
   const [match, setMatch] = useState<Match | null>(null)
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [card, setCard] = useState<MatchCardData | null>(null)
   const t = useCopy(copy)
   const { locale } = useLocale()
   const errorText = useErrorText()
@@ -254,9 +267,31 @@ function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps)
               <p className="text-footnote font-medium opacity-70">{t.wishlistOf(match.name)}</p>
               <p className="mt-1 text-body whitespace-pre-line">{match.wishlist ?? t.emptyWishlist(match.name)}</p>
             </div>
-            <button type="button" onClick={() => setVisible(false)} className="mt-5 min-h-11 px-4 text-subhead font-medium opacity-70 hover:opacity-100">
-              {t.hide}
-            </button>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setCard({
+                    locale,
+                    groupName,
+                    receiverName: match.name,
+                    wishlist: match.wishlist,
+                    budgetCents,
+                    eventDate,
+                    notes,
+                    inviteCode,
+                    link: links.participant(token),
+                  })
+                }
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-bg/10 px-4 text-subhead font-medium transition hover:bg-bg/20"
+              >
+                <ImageDown className="size-4" aria-hidden />
+                {t.saveCard}
+              </button>
+              <button type="button" onClick={() => setVisible(false)} className="min-h-11 px-4 text-subhead font-medium opacity-70 hover:opacity-100">
+                {t.hide}
+              </button>
+            </div>
           </motion.div>
         ) : (
           <motion.div key="hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="text-center">
@@ -270,6 +305,7 @@ function Reveal({ token, alreadyRevealed, budgetCents, eventDate }: RevealProps)
           </motion.div>
         )}
       </AnimatePresence>
+      <MatchCardSheet data={card} onClose={() => setCard(null)} />
     </section>
   )
 }

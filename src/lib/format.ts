@@ -18,6 +18,11 @@ export function formatEventDate(isoDate: string | null, locale: Locale) {
   return parseIsoDate(isoDate).toLocaleDateString(intlLocale[locale], { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+export function formatShortDate(isoDate: string | null, locale: Locale) {
+  if (!isoDate) return null
+  return parseIsoDate(isoDate).toLocaleDateString(intlLocale[locale], { day: 'numeric', month: 'short' })
+}
+
 export function daysUntil(isoDate: string | null) {
   if (!isoDate) return null
   const today = new Date()

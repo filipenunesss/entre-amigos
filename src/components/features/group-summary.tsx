@@ -1,4 +1,4 @@
-import { Calendar, Users, Wallet } from 'lucide-react'
+import { Calendar, MessageSquareText, Users, Wallet } from 'lucide-react'
 import { formatBudget, formatCountdown, formatEventDate } from '@/lib/format'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy, useLocale } from '@/i18n/use-locale'
@@ -12,9 +12,10 @@ interface GroupSummaryProps {
   eventDate: string | null
   budgetCents: number | null
   participantCount: number
+  notes?: string | null
 }
 
-export function GroupSummary({ eventDate, budgetCents, participantCount }: GroupSummaryProps) {
+export function GroupSummary({ eventDate, budgetCents, participantCount, notes }: GroupSummaryProps) {
   const { locale } = useLocale()
   const t = useCopy(copy)
   const date = formatEventDate(eventDate, locale)
@@ -39,6 +40,12 @@ export function GroupSummary({ eventDate, budgetCents, participantCount }: Group
         <li className={chip}>
           <Wallet className="size-4" aria-hidden />
           {t.upTo(budget)}
+        </li>
+      )}
+      {notes && (
+        <li className="inline-flex max-w-full items-start gap-1.5 rounded-[18px] bg-fill px-3 py-1.5">
+          <MessageSquareText className="mt-[0.1875rem] size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 break-words whitespace-pre-line">{notes}</span>
         </li>
       )}
     </ul>
