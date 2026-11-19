@@ -2,7 +2,7 @@ import { createContext } from 'react'
 
 export type Locale = 'pt' | 'en'
 
-export const LOCALE_KEY = 'entre-amigos:locale'
+export const LOCALE_KEY = 'entramigos:locale'
 
 export const htmlLang: Record<Locale, string> = { pt: 'pt-BR', en: 'en' }
 
