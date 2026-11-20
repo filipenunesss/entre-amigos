@@ -5,3 +5,5 @@ Disallow: /organizer/
 Disallow: /participant/
 Disallow: /claim/
 Disallow: /admin
+
+Sitemap: https://www.entramigos.com.br/sitemap.xml

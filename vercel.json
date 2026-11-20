@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "entre-amigos-xi.vercel.app" }],
+      "destination": "https://www.entramigos.com.br/:path*",
+      "permanent": true
+    },
+    {
       "source": "/convite/:code",
       "destination": "/invite/:code",
       "permanent": true
