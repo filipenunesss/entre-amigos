@@ -50,7 +50,7 @@ export function FormError({ message }: { message: string | null }) {
   const errorText = useErrorText()
   if (!message) return null
   return (
-    <p role="alert" className="rounded-field bg-danger-soft px-4 py-3 text-subhead text-danger">
+    <p role="alert" className="animate-reveal rounded-field bg-danger-soft px-4 py-3 text-subhead text-danger">
       {errorText(message)}
     </p>
   )

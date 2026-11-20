@@ -19,17 +19,16 @@ const copy = defineCopy({
     subtitle: 'Use o PIN que você criou na sua página do grupo para voltar a ela.',
     code: 'Código do grupo',
     codeHint: 'São as 8 letras e números do convite.',
-    name: 'Seu nome no grupo',
     pickName: 'Toque no seu nome',
     groupNotFound: 'Não encontramos um grupo com esse código.',
     loadingGroup: 'Buscando o grupo',
-    namePlaceholder: 'Exemplo: Marina',
-    pin: 'PIN',
+    pin: 'Seu PIN',
     pinHint: 'De 4 a 6 números.',
     showPin: 'Mostrar PIN',
     hidePin: 'Esconder PIN',
     submit: 'Recuperar link',
-    missing: 'Preencha o código do grupo, seu nome e o PIN.',
+    missing: 'Informe o código do grupo, toque no seu nome e digite o PIN.',
+    noPeople: 'Este grupo ainda não tem participantes.',
     invalid: 'Não encontramos esse nome com esse PIN neste grupo. Confira os dados e tente de novo.',
     locked: 'Muitas tentativas erradas para esse nome. Por segurança, tente de novo daqui a 1 hora.',
     noPinTitle: 'Não criou um PIN?',
@@ -41,17 +40,16 @@ const copy = defineCopy({
     subtitle: 'Use the PIN you created on your group page to get back to it.',
     code: 'Group code',
     codeHint: 'The 8 letters and numbers from the invite.',
-    name: 'Your name in the group',
     pickName: 'Tap your name',
     groupNotFound: "We couldn't find a group with this code.",
     loadingGroup: 'Looking up the group',
-    namePlaceholder: 'Example: Marina',
-    pin: 'PIN',
+    pin: 'Your PIN',
     pinHint: '4 to 6 digits.',
     showPin: 'Show PIN',
     hidePin: 'Hide PIN',
     submit: 'Recover link',
-    missing: 'Fill in the group code, your name and the PIN.',
+    missing: 'Enter the group code, tap your name and type the PIN.',
+    noPeople: 'This group has no participants yet.',
     invalid: "We couldn't find this name with this PIN in this group. Check the details and try again.",
     locked: 'Too many wrong attempts for this name. For your security, try again in 1 hour.',
     noPinTitle: "Didn't create a PIN?",
@@ -85,17 +83,20 @@ export function RecoverPage() {
 
   const current = code.length === 8 && group?.code === code ? group : null
   const lookingUp = code.length === 8 && !current
+  const found = current && 'people' in current ? current : null
+  const people = found?.people ?? []
+  const selected = people.find((person) => person === name) ?? null
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (code.length !== 8 || !name.trim() || !/^\d{4,6}$/.test(pin)) {
+    if (!selected || !/^\d{4,6}$/.test(pin)) {
       setError(t.missing)
       return
     }
     setSubmitting(true)
     setError(null)
     try {
-      const result = await api.recoverParticipant(code, name.trim(), pin)
+      const result = await api.recoverParticipant(code, selected, pin)
       if ('error' in result) {
         setError(result.error === 'locked' ? t.locked : t.invalid)
         setSubmitting(false)
@@ -135,35 +136,36 @@ export function RecoverPage() {
             required
           />
           {lookingUp && (
-            <p className="-mt-1 inline-flex items-center gap-2 px-1 text-footnote text-label-tertiary" role="status">
+            <p className="-mt-1 inline-flex animate-reveal items-center gap-2 px-1 text-footnote text-label-tertiary" role="status">
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
               {t.loadingGroup}
             </p>
           )}
-          {current && 'error' in current && <p className="-mt-1 px-1 text-footnote text-danger">{t.groupNotFound}</p>}
-          {current && 'people' in current && current.people.length > 0 && (
-            <div className="animate-toast-in rounded-field bg-field p-3 shadow-soft">
+          {current && 'error' in current && <p className="-mt-1 animate-reveal px-1 text-footnote text-danger">{t.groupNotFound}</p>}
+          {found && people.length === 0 && <p className="-mt-1 animate-reveal px-1 text-footnote text-label-secondary">{t.noPeople}</p>}
+          {found && people.length > 0 && (
+            <div className="animate-reveal rounded-field bg-field p-3 shadow-soft">
               <p className="px-1 text-footnote text-label-secondary">
-                <span className="font-semibold text-label">{current.name}</span> · {t.pickName}
+                <span className="font-semibold text-label">{found.name}</span> · {t.pickName}
               </p>
               <ul className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={t.pickName}>
-                {current.people.map((person) => {
-                  const selected = person.trim().toLowerCase() === name.trim().toLowerCase()
+                {people.map((person) => {
+                  const isSelected = person === selected
                   return (
                     <li key={person}>
                       <button
                         type="button"
                         role="radio"
-                        aria-checked={selected}
+                        aria-checked={isSelected}
                         onClick={() => {
                           setName(person)
                           setError(null)
                         }}
                         className={`inline-flex min-h-10 items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-subhead transition active:scale-[0.97] ${
-                          selected ? 'bg-accent text-white shadow-soft' : 'bg-bg-secondary text-label hover:bg-fill-strong'
+                          isSelected ? 'bg-accent text-white shadow-soft' : 'bg-bg-secondary text-label hover:bg-fill-strong'
                         }`}
                       >
-                        {selected ? (
+                        {isSelected ? (
                           <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/20">
                             <Check className="size-4" strokeWidth={2.5} aria-hidden />
                           </span>
@@ -178,52 +180,49 @@ export function RecoverPage() {
               </ul>
             </div>
           )}
-          <Input
-            label={t.name}
-            placeholder={t.namePlaceholder}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-              setError(null)
-            }}
-            maxLength={60}
-            autoComplete="given-name"
-            autoCapitalize="words"
-            required
-          />
-          <Input
-            label={t.pin}
-            hint={t.pinHint}
-            type={showPin ? 'text' : 'password'}
-            inputMode="numeric"
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowPin((value) => !value)}
-                aria-label={showPin ? t.hidePin : t.showPin}
-                aria-pressed={showPin}
-                title={showPin ? t.hidePin : t.showPin}
-                className="inline-flex size-11 items-center justify-center rounded-full text-label-tertiary transition hover:bg-fill hover:text-label"
-              >
-                {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
-              </button>
-            }
-            pattern="[0-9]*"
-            autoComplete="off"
-            value={pin}
-            onChange={(event) => {
-              setPin(event.target.value.replace(/\D/g, '').slice(0, 6))
-              setError(null)
-            }}
-            maxLength={6}
-            className="tracking-[0.4em]"
-            enterKeyHint="go"
-            required
-          />
+          {selected && (
+            <div className="animate-reveal">
+              <Input
+                key={selected}
+                autoFocus
+                label={t.pin}
+                hint={t.pinHint}
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((value) => !value)}
+                    aria-label={showPin ? t.hidePin : t.showPin}
+                    aria-pressed={showPin}
+                    title={showPin ? t.hidePin : t.showPin}
+                    className="inline-flex size-11 items-center justify-center rounded-full text-label-tertiary transition hover:bg-fill hover:text-label"
+                  >
+                    {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                  </button>
+                }
+                pattern="[0-9]*"
+                autoComplete="off"
+                value={pin}
+                onChange={(event) => {
+                  setPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                  setError(null)
+                }}
+                maxLength={6}
+                className="tracking-[0.4em]"
+                enterKeyHint="go"
+                required
+              />
+            </div>
+          )}
           <FormError message={error} />
-          <Button type="submit" loading={submitting} block>
-            {t.submit}
-          </Button>
+          {selected && pin.length >= 4 && (
+            <div className="animate-reveal">
+              <Button type="submit" loading={submitting} block>
+                {t.submit}
+              </Button>
+            </div>
+          )}
         </form>
       </Card>
 

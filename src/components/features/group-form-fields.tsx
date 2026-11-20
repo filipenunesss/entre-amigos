@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Input, Textarea } from '@/components/ui/field'
 import { formatBudget, formatMoneyInput, todayIso } from '@/lib/format'
 import type { FieldErrors } from '@/validation/forms'
@@ -39,11 +40,12 @@ interface GroupFormFieldsProps {
   errors: FieldErrors
   onChange: (values: GroupFormValues, field: keyof GroupFormValues) => void
   restrictPastDates?: boolean
+  afterName?: ReactNode
 }
 
 const budgetSuggestions = [3000, 5000, 10000, 15000]
 
-export function GroupFormFields({ values, errors, onChange, restrictPastDates = true }: GroupFormFieldsProps) {
+export function GroupFormFields({ values, errors, onChange, restrictPastDates = true, afterName }: GroupFormFieldsProps) {
   const t = useCopy(copy)
   const set = (field: keyof GroupFormValues, value: string) => onChange({ ...values, [field]: value }, field)
 
@@ -60,6 +62,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
         enterKeyHint="next"
         required
       />
+      {afterName}
       <Input
         label={t.date}
         optional

@@ -92,7 +92,7 @@ const copy = defineCopy({
       notRevealed: 'Ainda não viu',
       copyLink: (name: string) => `Copiar link de ${name}`,
       newNameLabel: 'Nome de quem você quer adicionar',
-      placeholder: 'Exemplo: João Silva',
+      placeholder: 'Exemplo: Sarah',
       add: 'Adicionar',
       addHint:
         'Para quem não vai abrir o convite. O link que você envia funciona uma única vez: no primeiro acesso ele vira o link pessoal da pessoa, que nem você vê.',
@@ -219,7 +219,7 @@ const copy = defineCopy({
       notRevealed: "Hasn't seen yet",
       copyLink: (name: string) => `Copy ${name}'s link`,
       newNameLabel: 'Name of the person you want to add',
-      placeholder: 'Example: John Smith',
+      placeholder: 'Example: Sarah',
       add: 'Add',
       addHint:
         "For people who won't open the invite. The link you send works only once: when it's first opened, it becomes their personal link, which not even you can see.",

@@ -37,8 +37,8 @@ const copy = defineCopy({
     createTitle: 'Criar um grupo',
     createDescription: 'É rapidinho. Depois é só chamar a turma.',
     yourName: 'Seu nome',
-    yourNamePlaceholder: 'Exemplo: Ana Souza',
-    yourNameHint: 'Você também entra no sorteio.',
+    yourNamePlaceholder: 'Exemplo: Sarah',
+    yourNameHint: 'Você será o organizador responsável pelo grupo e também participa do sorteio.',
     createButton: 'Criar grupo',
     ticket: 'Convite',
     inviteTitle: 'Recebeu um convite?',
@@ -65,8 +65,8 @@ const copy = defineCopy({
     createTitle: 'Create a group',
     createDescription: "It's quick. Then just invite everyone.",
     yourName: 'Your name',
-    yourNamePlaceholder: 'Example: Anna Smith',
-    yourNameHint: 'You’re in the draw too.',
+    yourNamePlaceholder: 'Example: Sarah',
+    yourNameHint: 'You’ll be the organizer in charge of the group and also take part in the draw.',
     createButton: 'Create group',
     ticket: 'Invite',
     inviteTitle: 'Got an invite?',
@@ -227,27 +227,33 @@ export function HomePage() {
                   setValues(next)
                   clearError(field)
                 }}
-              />
-              <Input
-                label={t.yourName}
-                placeholder={t.yourNamePlaceholder}
-                value={organizerName}
-                onChange={(event) => {
-                  setOrganizerName(event.target.value)
-                  clearError('organizerName')
-                }}
-                error={errors.organizerName}
-                hint={t.yourNameHint}
-                maxLength={60}
-                autoComplete="given-name"
-                autoCapitalize="words"
-                enterKeyHint="done"
-                required
+                afterName={
+                  <Input
+                    label={t.yourName}
+                    placeholder={t.yourNamePlaceholder}
+                    value={organizerName}
+                    onChange={(event) => {
+                      setOrganizerName(event.target.value)
+                      clearError('organizerName')
+                    }}
+                    error={errors.organizerName}
+                    hint={t.yourNameHint}
+                    maxLength={60}
+                    autoComplete="given-name"
+                    autoCapitalize="words"
+                    enterKeyHint="next"
+                    required
+                  />
+                }
               />
               <FormError message={formError} />
-              <Button type="submit" loading={submitting} block>
-                {t.createButton}
-              </Button>
+              {values.name.trim() && organizerName.trim() && (
+                <div className="animate-reveal">
+                  <Button type="submit" loading={submitting} block>
+                    {t.createButton}
+                  </Button>
+                </div>
+              )}
             </form>
           </Card>
         </div>
@@ -291,7 +297,7 @@ export function HomePage() {
                 className="min-w-0 flex-1 rounded-field border border-transparent bg-field px-4 py-3 font-mono text-body tracking-[0.2em] uppercase shadow-soft placeholder:font-sans placeholder:tracking-normal placeholder:normal-case placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
               />
               {inviteCode.length === 8 && (
-                <Button type="submit" className="animate-toast-in">
+                <Button type="submit" className="animate-reveal">
                   {t.join}
                 </Button>
               )}
