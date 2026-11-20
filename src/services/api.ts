@@ -36,6 +36,7 @@ const adminView = z.object({
       name: z.string(),
       is_organizer: z.boolean(),
       has_wishlist: z.boolean(),
+      has_pin: z.boolean().default(false),
       revealed: z.boolean(),
       claimed: z.boolean(),
       access_token: z.string().nullable(),

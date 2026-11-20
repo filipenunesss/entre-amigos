@@ -23,6 +23,8 @@ import { useCopy, useLocale } from '@/i18n/use-locale'
 const copy = defineCopy({
   pt: {
     eyebrow: 'Painel do organizador',
+    hello: 'Olá,',
+    panelIntro: 'Este é o seu painel de organizador',
     closeEdit: 'Fechar edição',
     edit: 'Editar grupo',
     panelLink: 'Link do painel',
@@ -84,6 +86,8 @@ const copy = defineCopy({
       noWishlist: 'Sem lista',
       linkActive: 'Link ativo',
       linkNotOpened: 'Link ainda não aberto',
+      hasPin: 'Criou PIN',
+      noPin: 'Sem PIN',
       revealed: 'Já viu quem tirou',
       notRevealed: 'Ainda não viu',
       copyLink: (name: string) => `Copiar link de ${name}`,
@@ -146,6 +150,8 @@ const copy = defineCopy({
   },
   en: {
     eyebrow: 'Organizer panel',
+    hello: 'Hi,',
+    panelIntro: 'This is your organizer panel',
     closeEdit: 'Done editing',
     edit: 'Edit group',
     panelLink: 'Panel link',
@@ -207,6 +213,8 @@ const copy = defineCopy({
       noWishlist: 'No wishlist',
       linkActive: 'Link active',
       linkNotOpened: 'Link not opened yet',
+      hasPin: 'PIN set',
+      noPin: 'No PIN',
       revealed: 'Saw who they got',
       notRevealed: "Hasn't seen yet",
       copyLink: (name: string) => `Copy ${name}'s link`,
@@ -334,6 +342,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
   const share = shareMessages(locale)
   const justCreated = (location.state as { justCreated?: boolean } | null)?.justCreated === true
   const { group, participants } = view
+  const organizerName = participants.find((p) => p.is_organizer)?.name
   const isOpen = group.status === 'open'
   const [editing, setEditing] = useState(false)
   const [showAdminLink, setShowAdminLink] = useState(justCreated)
@@ -344,8 +353,15 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <p className="text-subhead font-medium text-accent">{t.eyebrow}</p>
+        {organizerName ? (
+          <p className="text-subhead font-medium">
+            {t.hello} <strong className="font-semibold text-accent">{organizerName}</strong>
+          </p>
+        ) : (
+          <p className="text-subhead font-medium text-accent">{t.eyebrow}</p>
+        )}
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
+        {organizerName && <p className="mt-1 text-subhead text-label-secondary">{t.panelIntro}</p>}
         <div className="mt-4">
           <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} notes={group.notes} />
         </div>
@@ -640,6 +656,12 @@ function Participants({ token, view, reload }: ContentProps) {
                   <span className="inline-flex items-center gap-1">
                     {participant.claimed ? <KeyRound className="size-3.5 text-success" aria-hidden /> : <Send className="size-3.5" aria-hidden />}
                     {participant.claimed ? t.linkActive : t.linkNotOpened}
+                  </span>
+                )}
+                {(participant.is_organizer || participant.claimed) && (
+                  <span className="inline-flex items-center gap-1">
+                    {participant.has_pin ? <Lock className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5" aria-hidden />}
+                    {participant.has_pin ? t.hasPin : t.noPin}
                   </span>
                 )}
                 {!isOpen && (

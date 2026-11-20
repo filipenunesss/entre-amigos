@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Check, Eye, EyeOff, KeyRound, LoaderCircle } from 'lucide-react'
+import { Check, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -112,10 +112,7 @@ export function RecoverPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 pt-2">
       <section className="text-center">
-        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6] text-white shadow-soft">
-          <KeyRound className="size-7" aria-hidden />
-        </span>
-        <h1 className="mt-4 font-display text-title font-bold">{t.title}</h1>
+        <h1 className="font-display text-title font-bold">{t.title}</h1>
         <p className="mt-1 text-body text-label-secondary">{t.subtitle}</p>
       </section>
 

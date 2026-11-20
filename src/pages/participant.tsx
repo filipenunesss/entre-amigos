@@ -171,8 +171,8 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <p className="text-subhead">
-          {t.hello} <strong className="font-semibold">{me.name}</strong>
+        <p className="text-subhead font-medium">
+          {t.hello} <strong className="font-semibold text-accent">{me.name}</strong>
         </p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
@@ -264,6 +264,7 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
   const [spotlight, setSpotlight] = useState(false)
   const [celebrations, setCelebrations] = useState(0)
   const sectionRef = useRef<HTMLElement>(null)
+  const scrollOnShow = useRef(false)
   const navigate = useNavigate()
   const location = useLocation()
   const t = useCopy(copy)
@@ -281,14 +282,22 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
     }
   }
 
+  function bringIntoView(onlyIfHidden = false) {
+    const section = sectionRef.current
+    if (!section) return
+    const rect = section.getBoundingClientRect()
+    if (onlyIfHidden && rect.top >= 80 && rect.bottom <= window.innerHeight - 16) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const fits = section.offsetHeight < window.innerHeight - 120
+    section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: fits ? 'center' : 'start' })
+  }
+
   useEffect(() => {
     if (!focus) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const frame = window.requestAnimationFrame(() => {
       const section = sectionRef.current
       if (!section) return
-      const fits = section.offsetHeight < window.innerHeight - 120
-      section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: fits ? 'center' : 'start' })
+      bringIntoView()
       section.querySelector<HTMLButtonElement>('[data-reveal]')?.focus({ preventScroll: true })
       setSpotlight(true)
       navigate(location.pathname, { replace: true, state: null })
@@ -301,6 +310,7 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
     setError(null)
     try {
       setMatch(match ?? (await api.revealMatch(token)))
+      scrollOnShow.current = true
       setVisible(true)
       setCelebrations((n) => n + 1)
     } catch (err) {
@@ -328,6 +338,11 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+            onAnimationStart={() => {
+              if (!scrollOnShow.current) return
+              scrollOnShow.current = false
+              bringIntoView(true)
+            }}
             className="relative text-center"
           >
             <p className="text-subhead opacity-85">{t.youDrew}</p>
@@ -420,19 +435,9 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
 
   return (
     <section className="rounded-card bg-bg-secondary p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-white shadow-soft ${
-            saved ? 'bg-gradient-to-br from-[#34c759] to-[#30b0c7]' : 'bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]'
-          }`}
-        >
-          {saved ? <Check className="size-5" strokeWidth={2.5} /> : <KeyRound className="size-5" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-headline font-semibold">{saved ? t.savedTitle : t.title}</h2>
-          <p className="mt-0.5 text-subhead text-label-secondary">{saved ? t.savedText(inviteCode, name) : t.text}</p>
-        </div>
+      <div>
+        <h2 className="text-headline font-semibold">{saved ? t.savedTitle : t.title}</h2>
+        <p className="mt-0.5 text-subhead text-label-secondary">{saved ? t.savedText(inviteCode, name) : t.text}</p>
       </div>
 
       {justSaved && !editing && (
