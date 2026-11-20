@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   CalendarCheck,
   CalendarClock,
   Check,
@@ -299,23 +297,6 @@ function Dashboard({ email }: { email: string }) {
   )
 }
 
-function delta(current: number, previous: number) {
-  if (current === 0 && previous === 0) return null
-  if (previous === 0) return { label: 'novo', up: true }
-  const change = Math.round(((current - previous) / previous) * 100)
-  return { label: `${change > 0 ? '+' : ''}${change}%`, up: change >= 0 }
-}
-
-function Sparkline({ values, tone }: { values: number[]; tone: Tone }) {
-  const max = Math.max(...values, 1)
-  const points = values.map((value, index) => `${(index / Math.max(values.length - 1, 1)) * 100},${28 - (value / max) * 26}`).join(' ')
-  return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden className={`h-8 w-full ${tones[tone].text}`}>
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
-}
-
 function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number; onCleanup: () => void }) {
   const [metric, setMetric] = useState<Metric>('groups_created')
   const current = metrics.find((item) => item.key === metric) ?? metrics[0]!
@@ -326,33 +307,45 @@ function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number;
   return (
     <>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {metrics.map(({ key, title, icon, tone }) => {
-          const inRange = sumInRange(key)
-          const change = delta(inRange, stats.previous[key])
-          return (
-            <li key={key} className="flex flex-col rounded-card bg-bg-secondary p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-2">
-                <IconTile icon={icon} tone={tone} size="sm" />
-                {change && (
-                  <span
-                    className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-footnote font-semibold tabular-nums ${
-                      change.up ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'
-                    }`}
-                  >
-                    {change.up ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}
-                    {change.label}
-                  </span>
-                )}
-              </div>
-              <p className="mt-3 text-footnote font-medium text-label-secondary">{title}</p>
-              <p className="font-display text-title font-bold tabular-nums">{number.format(stats.totals[key])}</p>
-              <Sparkline values={stats.days.map((day) => day[key])} tone={tone} />
-              <p className="mt-1 text-footnote text-label-tertiary">
-                <span className="font-semibold text-label-secondary tabular-nums">+{number.format(inRange)}</span> em {days} dias
-              </p>
-            </li>
-          )
-        })}
+        {[
+          {
+            icon: CalendarCheck,
+            tone: 'warm' as Tone,
+            label: 'Grupos criados',
+            value: stats.totals.groups_created,
+            detail: `+${number.format(sumInRange('groups_created'))} em ${days} dias`,
+          },
+          {
+            icon: Sparkles,
+            tone: 'blue' as Tone,
+            label: 'Grupos ativos',
+            value: active.groups,
+            detail: `${number.format(active.open)} ${active.open === 1 ? 'aberto' : 'abertos'} · ${number.format(active.drawn)} ${active.drawn === 1 ? 'sorteado' : 'sorteados'}`,
+          },
+          {
+            icon: Users,
+            tone: 'green' as Tone,
+            label: 'Participantes ativos',
+            value: active.participants,
+            detail: `${decimal.format(active.avg_group_size)} por grupo`,
+          },
+          {
+            icon: Shuffle,
+            tone: 'pink' as Tone,
+            label: 'Sorteios feitos',
+            value: stats.totals.draws,
+            detail: `+${number.format(sumInRange('draws'))} em ${days} dias`,
+          },
+        ].map(({ icon, tone, label, value, detail }) => (
+          <li key={label} className="flex flex-col rounded-card bg-bg-secondary p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-subhead font-semibold">
+              <IconTile icon={icon} tone={tone} size="sm" />
+              <span className="min-w-0 leading-tight">{label}</span>
+            </p>
+            <p className="mt-auto pt-4 font-display text-large-title leading-none font-bold tabular-nums">{number.format(value)}</p>
+            <p className="mt-2 min-h-[2lh] text-footnote text-label-secondary sm:min-h-0">{detail}</p>
+          </li>
+        ))}
       </ul>
 
       <Card title={`${current.title} por dia`} description={`Últimos ${days} dias, no horário de Brasília.`}>
@@ -384,16 +377,12 @@ function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number;
         <UpcomingCard groups={stats.upcoming} />
       </div>
 
-      <Card title="Agora no sistema" description="Cada grupo é apagado 90 dias depois da troca. Os totais acima continuam contando.">
+      <Card title="Mais números" description="Cada grupo é apagado 90 dias depois da troca. Os totais desde o início continuam contando.">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { label: 'Grupos ativos', value: number.format(active.groups) },
-            { label: 'Aguardando sorteio', value: number.format(active.open) },
-            { label: 'Já sorteados', value: number.format(active.drawn) },
-            { label: 'Participantes', value: number.format(active.participants) },
-            { label: 'Média por grupo', value: decimal.format(active.avg_group_size) },
+            { label: 'Participantes desde o início', value: number.format(stats.totals.participants_joined) },
+            { label: 'Resultados vistos desde o início', value: number.format(stats.totals.reveals) },
             { label: 'Orçamento médio', value: active.avg_budget_cents ? (formatBudget(active.avg_budget_cents) ?? '—') : '—' },
-            { label: 'Com data da troca', value: number.format(active.with_date) },
             { label: 'Apagam em 14 dias', value: number.format(active.expiring) },
           ].map(({ label, value }) => (
             <div key={label} className="flex flex-col rounded-field bg-field px-4 py-3 shadow-soft">
