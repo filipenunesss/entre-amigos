@@ -82,7 +82,7 @@ export function initials(name: string) {
   return (first + last).toUpperCase()
 }
 
-const appUrl = import.meta.env.PROD ? 'https://www.entramigos.com.br' : window.location.origin
+const appUrl = 'https://www.entramigos.com.br'
 
 export const links = {
   invite: (code: string) => `${appUrl}${paths.invite(code)}`,
