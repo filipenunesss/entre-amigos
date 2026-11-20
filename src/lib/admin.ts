@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 export const adminClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
   auth: {
-    flowType: 'pkce',
+    flowType: 'implicit',
     storageKey: 'entramigos:admin',
     persistSession: true,
     autoRefreshToken: true,
@@ -17,6 +17,8 @@ const day = z.object({
   participants_joined: z.number(),
   draws: z.number(),
   reveals: z.number(),
+  recoveries: z.number().default(0),
+  link_resets: z.number().default(0),
 })
 
 const sums = z.object({
@@ -24,6 +26,8 @@ const sums = z.object({
   participants_joined: z.number(),
   draws: z.number(),
   reveals: z.number(),
+  recoveries: z.number().default(0),
+  link_resets: z.number().default(0),
 })
 
 const upcoming = z.object({
@@ -45,6 +49,7 @@ const stats = z.object({
     participants: z.number(),
     wishlists: z.number(),
     revealed: z.number(),
+    with_pin: z.number().default(0),
     drawn_participants: z.number(),
     avg_group_size: z.number(),
     avg_budget_cents: z.number(),
@@ -60,6 +65,32 @@ export type AdminStats = z.infer<typeof stats>
 export type DayStats = z.infer<typeof day>
 export type UpcomingGroup = z.infer<typeof upcoming>
 export type Metric = Exclude<keyof DayStats, 'day'>
+
+const EMAIL_KEY = 'entramigos:admin-email'
+
+export function rememberedEmail() {
+  try {
+    return localStorage.getItem(EMAIL_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function rememberEmail(email: string) {
+  try {
+    localStorage.setItem(EMAIL_KEY, email)
+  } catch {
+    return
+  }
+}
+
+export function linkErrorFromUrl() {
+  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1))
+  const code = params.get('error_code') ?? params.get('error')
+  if (!code) return null
+  window.history.replaceState(null, '', window.location.pathname)
+  return code === 'otp_expired' ? 'Este link de acesso expirou ou já foi usado. Peça um novo.' : 'Não foi possível entrar com este link. Peça um novo.'
+}
 
 export async function sendMagicLink(email: string) {
   const { error } = await adminClient.auth.signInWithOtp({
@@ -89,6 +120,7 @@ const adminGroup = z.object({
   participants: z.number(),
   wishlists: z.number(),
   revealed: z.number(),
+  pins: z.number().default(0),
 })
 
 const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })

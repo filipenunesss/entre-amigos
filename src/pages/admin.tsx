@@ -11,6 +11,7 @@ import {
   Eye,
   Gift,
   Hourglass,
+  KeyRound,
   LoaderCircle,
   LogOut,
   Mail,
@@ -37,7 +38,10 @@ import {
   getAdminStats,
   GROUPS_PAGE,
   listAllGroups,
+  linkErrorFromUrl,
   listGroups,
+  rememberEmail,
+  rememberedEmail,
   runCleanup,
   sendMagicLink,
   type AdminGroup,
@@ -72,6 +76,7 @@ const metrics: { key: Metric; label: string; title: string; icon: LucideIcon; to
   { key: 'participants_joined', label: 'Pessoas', title: 'Participantes', icon: Users, tone: 'blue' },
   { key: 'draws', label: 'Sorteios', title: 'Sorteios feitos', icon: Shuffle, tone: 'pink' },
   { key: 'reveals', label: 'Vistos', title: 'Resultados vistos', icon: Eye, tone: 'green' },
+  { key: 'recoveries', label: 'Links', title: 'Links recuperados', icon: KeyRound, tone: 'blue' },
 ]
 
 function todayBr() {
@@ -134,9 +139,9 @@ export function AdminPage() {
 }
 
 function Login() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(rememberedEmail)
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(linkErrorFromUrl)
   const [sending, setSending] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
@@ -150,6 +155,7 @@ function Login() {
     setError(null)
     try {
       await sendMagicLink(value)
+      rememberEmail(value)
       setSentTo(value)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível enviar o link.')
@@ -175,7 +181,7 @@ function Login() {
             <div>
               <h2 className="text-headline font-semibold">Confira seu e-mail</h2>
               <p className="mt-1 text-subhead text-label-secondary">
-                Se <span className="font-medium text-label">{sentTo}</span> tiver acesso ao painel, você vai receber um link de entrada. Abra o link neste mesmo navegador.
+                Se <span className="font-medium text-label">{sentTo}</span> tiver acesso ao painel, você vai receber um link de entrada. Pode abrir o link em qualquer aparelho.
               </p>
               <button type="button" onClick={() => setSentTo(null)} className="mt-3 text-subhead font-medium text-accent">
                 Usar outro e-mail
@@ -368,6 +374,7 @@ function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number;
             <ProgressRow icon={Gift} tone="warm" label="Participantes com lista" value={active.wishlists} total={active.participants} />
             <ProgressRow icon={Eye} tone="green" label="Já viram quem tiraram" value={active.revealed} total={active.drawn_participants} />
             <ProgressRow icon={CalendarCheck} tone="blue" label="Grupos com data da troca" value={active.with_date} total={active.groups} />
+            <ProgressRow icon={KeyRound} tone="blue" label="Participantes com PIN" value={active.with_pin} total={active.participants} />
           </ul>
           <p className="mt-3 px-1 text-footnote text-label-tertiary">
             {percent(active.revealed, active.drawn_participants)}% de quem participa de um grupo sorteado já descobriu quem tirou.
@@ -378,10 +385,12 @@ function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number;
       </div>
 
       <Card title="Mais números" description="Cada grupo é apagado 90 dias depois da troca. Os totais desde o início continuam contando.">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
             { label: 'Participantes desde o início', value: number.format(stats.totals.participants_joined) },
             { label: 'Resultados vistos desde o início', value: number.format(stats.totals.reveals) },
+            { label: 'Links recuperados com PIN', value: number.format(stats.totals.recoveries) },
+            { label: 'Novos links gerados', value: number.format(stats.totals.link_resets) },
             { label: 'Orçamento médio', value: active.avg_budget_cents ? (formatBudget(active.avg_budget_cents) ?? '—') : '—' },
             { label: 'Apagam em 14 dias', value: number.format(active.expiring) },
           ].map(({ label, value }) => (
@@ -732,7 +741,7 @@ function GroupsCard({ onChange }: { onChange: () => void }) {
     setExporting(true)
     try {
       const all = await listAllGroups(query, filter, sort)
-      const header = ['Nome', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Apagado em']
+      const header = ['Nome', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Apagado em']
       const rows = all.map((group) => [
         group.name,
         group.invite_code,
@@ -744,6 +753,7 @@ function GroupsCard({ onChange }: { onChange: () => void }) {
         group.participants,
         group.wishlists,
         group.revealed,
+        group.pins,
         group.expires_on,
       ])
       const csv = [header, ...rows].map((row) => row.map(csvCell).join(';')).join('\n')
@@ -905,6 +915,7 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
     { label: 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' },
     { label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` },
     { label: 'Já viram', value: drawn ? `${group.revealed} de ${group.participants}` : '—' },
+    { label: 'Com PIN', value: `${group.pins} de ${group.participants}` },
     { label: 'Apagado em', value: fullDate(group.expires_on), hint: relativeDays(group.expires_on) },
   ]
 
