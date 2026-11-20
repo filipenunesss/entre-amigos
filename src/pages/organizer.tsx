@@ -61,7 +61,7 @@ const copy = defineCopy({
     participants: {
       title: 'Participantes',
       wishlists: 'Listas prontas',
-      seen: 'Já viram seu amigo oculto',
+      seen: 'Já viram seu amigo secreto',
       of: 'de',
       added: (name: string) => `${name} foi adicionado. Envie o link de acesso.`,
       removeTitle: (name: string) => `Remover ${name}?`,
