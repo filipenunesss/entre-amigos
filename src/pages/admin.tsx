@@ -228,7 +228,7 @@ function Overview({ stats, days }: { stats: AdminStats; days: number }) {
         </div>
       </Card>
 
-      <Card title="Agora no sistema" description="Grupos ativos. Cada grupo é apagado 60 dias depois da troca; os totais acima continuam contando.">
+      <Card title="Agora no sistema" description="Grupos ativos. Cada grupo é apagado 90 dias depois da troca; os totais acima continuam contando.">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-5">
           {[
             { label: 'Grupos ativos', value: number.format(stats.active.groups) },
