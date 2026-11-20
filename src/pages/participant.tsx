@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, Gift, Hourglass, ImageDown, LoaderCircle, Settings, UserPlus } from 'lucide-react'
+import { Check, CloudOff, EyeOff, Gift, Hourglass, ImageDown, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/field'
@@ -10,6 +10,7 @@ import { ShareButtons } from '@/components/ui/share-buttons'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { GroupSummary } from '@/components/features/group-summary'
 import { MatchCardSheet } from '@/components/features/match-card-sheet'
+import { Fireworks } from '@/components/ui/fireworks'
 import { useAutoRefresh } from '@/hooks/use-auto-refresh'
 import { useResource } from '@/hooks/use-resource'
 import { formatBudget, formatCountdown, links, shareMessages } from '@/lib/format'
@@ -22,7 +23,7 @@ import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
 
 const copy = defineCopy({
   pt: {
-    hello: (name: string) => `Olá, ${name}`,
+    hello: 'Olá,',
     organizedBy: (name: string) => `Organizado por ${name}`,
     joinedTitle: 'Pronto, você entrou!',
     joinedDescription: 'Guarde este link: é por ele que você vai ver quem tirou. Mande para você mesmo no WhatsApp para não perder.',
@@ -36,7 +37,7 @@ const copy = defineCopy({
     missingSomeone: 'Falta alguém? Mande o convite',
     copyInvite: 'Copiar convite',
     inviteCopied: 'Convite copiado',
-    youDrew: 'Você tirou',
+    youDrew: 'Parabéns, você tirou',
     giftUpTo: (budget: string) => `Presente de até ${budget}`,
     exchange: (countdown: string) => `troca ${countdown}`,
     wishlistOf: (name: string) => `Lista de desejos de ${name}`,
@@ -59,7 +60,7 @@ const copy = defineCopy({
     openAdminPanel: 'Abrir painel do organizador',
   },
   en: {
-    hello: (name: string) => `Hi, ${name}`,
+    hello: 'Hi,',
     organizedBy: (name: string) => `Organized by ${name}`,
     joinedTitle: "You're in!",
     joinedDescription: "Keep this link: it's how you'll see who you drew. Send it to yourself on WhatsApp so you don't lose it.",
@@ -73,7 +74,7 @@ const copy = defineCopy({
     missingSomeone: 'Someone missing? Send the invite',
     copyInvite: 'Copy invite',
     inviteCopied: 'Invite copied',
-    youDrew: 'You drew',
+    youDrew: 'Congrats, you drew',
     giftUpTo: (budget: string) => `Gift up to ${budget}`,
     exchange: (countdown: string) => `exchange ${countdown === 'already passed' ? 'is over' : countdown}`,
     wishlistOf: (name: string) => `${name}'s wishlist`,
@@ -121,7 +122,9 @@ export function ParticipantPage() {
 
 function ParticipantContent({ token, view }: { token: string; view: ParticipantView }) {
   const location = useLocation()
-  const justJoined = (location.state as { justJoined?: boolean } | null)?.justJoined === true
+  const state = location.state as { justJoined?: boolean; focusReveal?: boolean } | null
+  const justJoined = state?.justJoined === true
+  const focusReveal = state?.focusReveal === true
   const { group, me } = view
   const isOpen = group.status === 'open'
   const organizer = group.organizer_name && !me.is_organizer ? group.organizer_name : null
@@ -132,7 +135,9 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <p className="text-subhead font-medium text-accent">{t.hello(me.name)}</p>
+        <p className="text-subhead">
+          {t.hello} <strong className="font-semibold">{me.name}</strong>
+        </p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
         <div className="mt-4">
@@ -159,6 +164,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         </section>
       ) : (
         <Reveal
+          focus={focusReveal}
           token={token}
           alreadyRevealed={me.revealed}
           groupName={group.name}
@@ -201,6 +207,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
 }
 
 interface RevealProps {
+  focus: boolean
   token: string
   alreadyRevealed: boolean
   groupName: string
@@ -210,12 +217,17 @@ interface RevealProps {
   notes: string | null
 }
 
-function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, eventDate, notes }: RevealProps) {
+function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCents, eventDate, notes }: RevealProps) {
   const [match, setMatch] = useState<Match | null>(null)
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [card, setCard] = useState<MatchCardData | null>(null)
+  const [spotlight, setSpotlight] = useState(false)
+  const [celebrations, setCelebrations] = useState(0)
+  const sectionRef = useRef<HTMLElement>(null)
+  const navigate = useNavigate()
+  const location = useLocation()
   const t = useCopy(copy)
   const { locale } = useLocale()
   const errorText = useErrorText()
@@ -231,12 +243,28 @@ function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, ev
     }
   }
 
+  useEffect(() => {
+    if (!focus) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const frame = window.requestAnimationFrame(() => {
+      const section = sectionRef.current
+      if (!section) return
+      const fits = section.offsetHeight < window.innerHeight - 120
+      section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: fits ? 'center' : 'start' })
+      section.querySelector<HTMLButtonElement>('[data-reveal]')?.focus({ preventScroll: true })
+      setSpotlight(true)
+      navigate(location.pathname, { replace: true, state: null })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [focus, navigate, location.pathname])
+
   async function reveal() {
     setLoading(true)
     setError(null)
     try {
       setMatch(match ?? (await api.revealMatch(token)))
       setVisible(true)
+      setCelebrations((n) => n + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo deu errado')
     } finally {
@@ -245,7 +273,15 @@ function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, ev
   }
 
   return (
-    <section className="overflow-hidden rounded-card bg-label p-6 text-bg sm:p-8" aria-live="polite">
+    <motion.section
+      ref={sectionRef}
+      aria-live="polite"
+      animate={spotlight ? { scale: [1, 1.025, 1] } : undefined}
+      transition={{ duration: 0.7, delay: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
+      onAnimationComplete={() => setSpotlight(false)}
+      className="relative scroll-mt-20 overflow-hidden rounded-card gift-card p-6 text-white sm:p-8"
+    >
+      <Fireworks trigger={celebrations} />
       <AnimatePresence mode="wait" initial={false}>
         {visible && match ? (
           <motion.div
@@ -254,17 +290,17 @@ function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, ev
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-            className="text-center"
+            className="relative text-center"
           >
-            <p className="text-subhead opacity-70">{t.youDrew}</p>
+            <p className="text-subhead opacity-85">{t.youDrew}</p>
             <p className="mt-2 font-display text-large-title font-bold sm:text-hero">{match.name}</p>
             {(budget || countdown) && (
-              <p className="mt-2 text-subhead opacity-70">
+              <p className="mt-2 text-subhead opacity-85">
                 {[budget && t.giftUpTo(budget), countdown && t.exchange(countdown)].filter(Boolean).join(' · ')}
               </p>
             )}
-            <div className="mx-auto mt-5 max-w-md rounded-field bg-bg/10 p-4 text-left">
-              <p className="text-footnote font-medium opacity-70">{t.wishlistOf(match.name)}</p>
+            <div className="mx-auto mt-5 max-w-md rounded-field bg-white/15 p-4 text-left">
+              <p className="text-footnote font-medium opacity-85">{t.wishlistOf(match.name)}</p>
               <p className="mt-1 text-body whitespace-pre-line">{match.wishlist ?? t.emptyWishlist(match.name)}</p>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -283,30 +319,33 @@ function Reveal({ token, alreadyRevealed, groupName, inviteCode, budgetCents, ev
                     link: links.participant(token),
                   })
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-bg/10 px-4 text-subhead font-medium transition hover:bg-bg/20"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/15 px-4 text-subhead font-medium transition hover:bg-white/25"
               >
                 <ImageDown className="size-4" aria-hidden />
                 {t.saveCard}
               </button>
-              <button type="button" onClick={() => setVisible(false)} className="min-h-11 px-4 text-subhead font-medium opacity-70 hover:opacity-100">
+              <button type="button" onClick={() => setVisible(false)} className="inline-flex min-h-11 items-center gap-1.5 px-4 text-subhead font-medium opacity-85 hover:opacity-100">
+                <EyeOff className="size-4" aria-hidden />
                 {t.hide}
               </button>
             </div>
           </motion.div>
         ) : (
-          <motion.div key="hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="text-center">
-            <Gift className="mx-auto size-10" aria-hidden />
-            <h2 className="mt-3 text-title-2 font-semibold">{t.drawDone}</h2>
-            <p className="mx-auto mt-1 max-w-sm text-subhead opacity-70">{alreadyRevealed ? t.alreadyRevealed : t.notRevealed}</p>
-            <Button onClick={reveal} loading={loading} className="mt-5 bg-bg! text-label! hover:opacity-90">
+          <motion.div key="hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="relative text-center">
+            <span className="mx-auto inline-flex size-16 items-center justify-center rounded-[20px] bg-white/18 shadow-[0_10px_24px_-12px_rgb(120_10_40/0.6)] ring-1 ring-white/25 ring-inset">
+              <Gift className="size-8" aria-hidden />
+            </span>
+            <h2 className="mt-4 text-title-2 font-semibold">{t.drawDone}</h2>
+            <p className="mx-auto mt-1 max-w-sm text-subhead opacity-85">{alreadyRevealed ? t.alreadyRevealed : t.notRevealed}</p>
+            <Button data-reveal onClick={reveal} loading={loading} className="mt-5 bg-white! text-(--gift-ink)! hover:opacity-90">
               {t.reveal}
             </Button>
-            {error && <p className="mt-3 text-subhead text-danger">{errorText(error)}</p>}
+            {error && <p className="mt-3 text-subhead font-medium text-white">{errorText(error)}</p>}
           </motion.div>
         )}
       </AnimatePresence>
       <MatchCardSheet data={card} onClose={() => setCard(null)} />
-    </section>
+    </motion.section>
   )
 }
 
@@ -411,7 +450,7 @@ function OpenAdminPanel({ token, groupName, inviteCode }: { token: string; group
         type="button"
         onClick={open}
         disabled={loading}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-fill px-3.5 text-subhead font-medium text-label transition hover:bg-fill-strong disabled:opacity-60"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97] disabled:opacity-60"
       >
         {loading ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Settings className="size-4" aria-hidden />}
         {t.openAdminPanel}
