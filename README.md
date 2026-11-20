@@ -1,4 +1,4 @@
-# Entre Amigos
+# Entramigos
 
 Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br](https://www.entramigos.com.br). O organizador cria o grupo, compartilha o convite e faz o sorteio. Cada participante vê apenas quem tirou. Não exige cadastro nem instalação.
 
