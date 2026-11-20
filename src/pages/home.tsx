@@ -27,8 +27,8 @@ const copy = defineCopy({
     heroCta: 'Criar um grupo',
     howItWorks: 'Como funciona',
     steps: [
-      { word: 'Crie', text: 'Dê um nome ao grupo, escolha a data da troca e combine o valor do presente.' },
-      { word: 'Convide', text: 'Mande o link no WhatsApp. Cada um entra com o nome e conta o que gostaria de ganhar.' },
+      { word: 'Crie', text: 'Dê um nome ao grupo, escolha a data da troca e combine o valor do presente. Em menos de um minuto está pronto.' },
+      { word: 'Convide', text: 'Mande o link para amigos, família ou colegas de trabalho. Cada um entra com o nome e conta o que gostaria de ganhar.' },
       { word: 'Sorteie', text: 'Em um toque, cada pessoa descobre só quem tirou. Nem quem organiza fica sabendo.' },
     ],
     yourGroups: 'Seus grupos',
@@ -54,8 +54,8 @@ const copy = defineCopy({
     heroCta: 'Create a group',
     howItWorks: 'How it works',
     steps: [
-      { word: 'Create', text: 'Name the group, pick the exchange date and agree on a gift budget.' },
-      { word: 'Invite', text: 'Share the link on WhatsApp. Everyone joins with their name and says what they’d like to get.' },
+      { word: 'Create', text: 'Name the group, pick the exchange date and agree on a gift budget. It takes less than a minute.' },
+      { word: 'Invite', text: 'Send the link to friends, family or coworkers. Everyone joins with their name and says what they’d like to get.' },
       { word: 'Draw', text: 'In one tap, each person finds out only who they drew. Not even the organizer knows.' },
     ],
     yourGroups: 'Your groups',
