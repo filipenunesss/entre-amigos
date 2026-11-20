@@ -20,7 +20,17 @@ export function Layout() {
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="relative flex h-14 items-center justify-center px-5">
-            <Link to="/" aria-label="Entramigos" className="group inline-flex items-center gap-2.5">
+            <Link
+              to="/"
+              aria-label="Entramigos"
+              onClick={(event) => {
+                if (pathname !== '/') return
+                event.preventDefault()
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+              }}
+              className="group inline-flex items-center gap-2.5"
+            >
               <img
                 src="/logo.svg"
                 alt=""
