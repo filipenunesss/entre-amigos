@@ -157,6 +157,13 @@ export function HomePage() {
         </p>
         <a
           href="#create"
+          onClick={(event) => {
+            const form = document.getElementById('create')
+            if (!form) return
+            event.preventDefault()
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+          }}
           className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-button bg-accent px-6 text-headline font-semibold text-white transition hover:bg-accent-hover"
         >
           {t.heroCta}
@@ -168,7 +175,7 @@ export function HomePage() {
         <Card title={t.yourGroups}>
           <ul className="-mx-2 grid md:grid-cols-2 md:gap-x-2">
             {visibleGroups.map((group) => (
-              <li key={group.token}>
+              <li key={group.token} className="md:odd:last:col-span-2">
                 <Link
                   to={group.role === 'admin' ? paths.organizer(group.token) : paths.participant(group.token)}
                   className="flex items-center gap-3 rounded-field px-2 py-3 hover:bg-fill-strong"
