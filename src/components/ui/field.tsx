@@ -56,25 +56,29 @@ function FieldShell({ id, label, hint, error, optional, count, children }: Field
 
 interface InputProps extends FieldProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
   prefix?: string
+  trailing?: ReactNode
 }
 
-export function Input({ label, hint, error, optional, prefix, className = '', ...props }: InputProps) {
+export function Input({ label, hint, error, optional, prefix, trailing, className = '', ...props }: InputProps) {
   const id = useId()
   const input = (
     <input
       id={id}
       aria-invalid={error ? true : undefined}
       aria-describedby={error || hint ? `${id}-message` : undefined}
-      className={`${control} ${prefix ? 'pl-12' : ''} ${className}`}
+      className={`${control} ${prefix ? 'pl-12' : ''} ${trailing ? 'pr-14' : ''} ${className}`}
       {...props}
     />
   )
   return (
     <FieldShell id={id} label={label} hint={hint} error={error} optional={optional}>
-      {prefix ? (
+      {prefix || trailing ? (
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-body text-label-secondary">{prefix}</span>
+          {prefix && (
+            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-body text-label-secondary">{prefix}</span>
+          )}
           {input}
+          {trailing && <div className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</div>}
         </div>
       ) : (
         input

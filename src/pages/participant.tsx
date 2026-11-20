@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, EyeOff, Gift, Hourglass, ImageDown, KeyRound, LoaderCircle, Settings, UserPlus } from 'lucide-react'
+import { Check, CloudOff, Eye, EyeOff, Gift, Hourglass, ImageDown, KeyRound, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Textarea } from '@/components/ui/field'
@@ -38,6 +38,8 @@ const copy = defineCopy({
       savedText: (code: string, name: string) =>
         `Se perder este link, acesse entramigos.com.br/recover e informe o código ${code}, o nome ${name} e o seu PIN.`,
       done: 'PIN salvo. Guarde bem: ninguém mais consegue ver qual é.',
+      showPin: 'Mostrar PIN',
+      hidePin: 'Esconder PIN',
     },
     hello: 'Olá,',
     organizedBy: (name: string) => `Organizado por ${name}`,
@@ -91,6 +93,8 @@ const copy = defineCopy({
       savedText: (code: string, name: string) =>
         `If you lose this link, go to entramigos.com.br/recover and enter the code ${code}, the name ${name} and your PIN.`,
       done: 'PIN saved. Keep it safe: no one else can see it.',
+      showPin: 'Show PIN',
+      hidePin: 'Hide PIN',
     },
     hello: 'Hi,',
     organizedBy: (name: string) => `Organized by ${name}`,
@@ -391,6 +395,7 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
+  const [showPin, setShowPin] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -443,8 +448,20 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
               label={saved ? t.newPin : t.pinLabel}
               hint={t.hint}
               error={error ?? undefined}
-              type="text"
+              type={showPin ? 'text' : 'password'}
               inputMode="numeric"
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowPin((value) => !value)}
+                  aria-label={showPin ? t.hidePin : t.showPin}
+                  aria-pressed={showPin}
+                  title={showPin ? t.hidePin : t.showPin}
+                  className="inline-flex size-11 items-center justify-center rounded-full text-label-tertiary transition hover:bg-fill hover:text-label"
+                >
+                  {showPin ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                </button>
+              }
               pattern="[0-9]*"
               autoComplete="off"
               value={pin}
