@@ -1,12 +1,14 @@
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { Layout } from '@/app/layout'
+import { RouteError } from '@/app/route-error'
 import { LoadingState } from '@/components/ui/states'
 import { HomePage } from '@/pages/home'
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     hydrateFallbackElement: <LoadingState />,
     children: [
       { index: true, element: <HomePage /> },
