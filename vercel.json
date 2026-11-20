@@ -71,7 +71,7 @@
       ]
     },
     {
-      "source": "/(invite|organizer|participant|claim|admin)(/.*)?",
+      "source": "/(invite|organizer|participant|claim|admin|recover)(/.*)?",
       "headers": [
         {
           "key": "X-Robots-Tag",

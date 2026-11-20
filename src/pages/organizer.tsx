@@ -71,6 +71,8 @@ const copy = defineCopy({
       removed: (name: string) => `${name} foi removido`,
       resetTitle: (name: string) => `Gerar novo link para ${name}?`,
       resetMessage: 'O link atual da pessoa deixa de funcionar. Envie o novo para ela abrir.',
+      resetRevealedMessage:
+        'O link atual da pessoa deixa de funcionar, e ela verá de novo quem tirou pelo novo link. Ele só abre uma vez: se alguém abrir antes dela, ela vai saber.',
       reset: 'Gerar novo link',
       resetLabel: (name: string) => `Gerar novo link para ${name}`,
       resetDone: (name: string) => `Novo link gerado. Envie para ${name}.`,
@@ -192,6 +194,8 @@ const copy = defineCopy({
       removed: (name: string) => `${name} was removed`,
       resetTitle: (name: string) => `Create a new link for ${name}?`,
       resetMessage: 'Their current link will stop working. Send them the new one to open.',
+      resetRevealedMessage:
+        "Their current link will stop working, and they'll see who they drew again through the new one. It opens only once: if someone opens it first, they'll know.",
       reset: 'Create new link',
       resetLabel: (name: string) => `Create a new link for ${name}`,
       resetDone: (name: string) => `New link created. Send it to ${name}.`,
@@ -592,7 +596,7 @@ function Participants({ token, view, reload }: ContentProps) {
   async function handleReset(participant: AdminParticipant) {
     const ok = await confirm({
       title: t.resetTitle(participant.name),
-      message: t.resetMessage,
+      message: participant.revealed ? t.resetRevealedMessage : t.resetMessage,
       confirmLabel: t.reset,
     })
     if (!ok) return
@@ -666,7 +670,7 @@ function Participants({ token, view, reload }: ContentProps) {
                 copyLabel={t.copyLink(participant.name)}
               />
             )}
-            {participant.claimed && !participant.is_organizer && !participant.revealed && (
+            {participant.claimed && !participant.is_organizer && (
               <button
                 type="button"
                 onClick={() => handleReset(participant)}

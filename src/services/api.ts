@@ -61,6 +61,7 @@ const participantView = z.object({
     wishlist: z.string().nullable(),
     is_organizer: z.boolean(),
     revealed: z.boolean(),
+    has_pin: z.boolean().default(false),
   }),
   participants: z.array(z.string()),
 })
@@ -182,4 +183,15 @@ export const api = {
 
   updateWishlist: (token: string, wishlist: string) =>
     call(rpc('update_wishlist', { p_token: token, p_wishlist: wishlist })),
+
+  setPin: (token: string, pin: string) => call(rpc('set_participant_pin', { p_token: token, p_pin: pin })),
+
+  recoverParticipant: (inviteCode: string, name: string, pin: string) =>
+    call(
+      rpc('recover_participant', { p_invite_code: inviteCode, p_name: name, p_pin: pin }),
+      z.union([
+        z.object({ participant_token: z.string(), group_name: z.string() }),
+        z.object({ error: z.enum(['invalid', 'locked']) }),
+      ]),
+    ),
 }

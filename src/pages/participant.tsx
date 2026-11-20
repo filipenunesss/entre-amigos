@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, EyeOff, Gift, Hourglass, ImageDown, LoaderCircle, Settings, UserPlus } from 'lucide-react'
+import { Check, CloudOff, EyeOff, Gift, Hourglass, ImageDown, KeyRound, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Textarea } from '@/components/ui/field'
+import { Input, Textarea } from '@/components/ui/field'
 import { Avatar } from '@/components/ui/avatar'
 import { ShareButtons } from '@/components/ui/share-buttons'
 import { ErrorState, LoadingState } from '@/components/ui/states'
@@ -23,6 +23,22 @@ import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
 
 const copy = defineCopy({
   pt: {
+    pin: {
+      title: 'Crie um PIN de recuperação',
+      text: 'Se você perder este link, recupera sozinho com o código do grupo, seu nome e o PIN.',
+      pinLabel: 'Seu PIN',
+      newPin: 'Novo PIN',
+      hint: 'De 4 a 6 números. Escolha um fácil de lembrar.',
+      invalid: 'O PIN precisa ter de 4 a 6 números',
+      create: 'Criar PIN',
+      change: 'Salvar PIN',
+      cancel: 'Cancelar',
+      changeButton: 'Trocar PIN',
+      savedTitle: 'Link protegido com PIN',
+      savedText: (code: string, name: string) =>
+        `Se perder este link, acesse entramigos.com.br/recover e informe o código ${code}, o nome ${name} e o seu PIN.`,
+      done: 'PIN salvo. Guarde bem: ninguém mais consegue ver qual é.',
+    },
     hello: 'Olá,',
     organizedBy: (name: string) => `Organizado por ${name}`,
     joinedTitle: 'Pronto, você entrou!',
@@ -60,6 +76,22 @@ const copy = defineCopy({
     openAdminPanel: 'Abrir painel do organizador',
   },
   en: {
+    pin: {
+      title: 'Create a recovery PIN',
+      text: 'If you lose this link, you can get it back yourself with the group code, your name and the PIN.',
+      pinLabel: 'Your PIN',
+      newPin: 'New PIN',
+      hint: '4 to 6 digits. Pick one that is easy to remember.',
+      invalid: 'The PIN must have 4 to 6 digits',
+      create: 'Create PIN',
+      change: 'Save PIN',
+      cancel: 'Cancel',
+      changeButton: 'Change PIN',
+      savedTitle: 'Link protected with a PIN',
+      savedText: (code: string, name: string) =>
+        `If you lose this link, go to entramigos.com.br/recover and enter the code ${code}, the name ${name} and your PIN.`,
+      done: 'PIN saved. Keep it safe: no one else can see it.',
+    },
     hello: 'Hi,',
     organizedBy: (name: string) => `Organized by ${name}`,
     joinedTitle: "You're in!",
@@ -176,6 +208,8 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
       )}
 
       <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />
+
+      <PinCard token={token} hasPin={me.has_pin} inviteCode={group.invite_code} name={me.name} />
 
       <Card title={t.participantsTitle} description={t.participantsCount(view.participants.length)}>
         <ul className="flex flex-wrap gap-2">
@@ -346,6 +380,108 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
       </AnimatePresence>
       <MatchCardSheet data={card} onClose={() => setCard(null)} />
     </motion.section>
+  )
+}
+
+function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: boolean; inviteCode: string; name: string }) {
+  const t = useCopy(copy).pin
+  const [saved, setSaved] = useState(hasPin)
+  const [editing, setEditing] = useState(!hasPin)
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!/^\d{4,6}$/.test(pin)) {
+      setError(t.invalid)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      await api.setPin(token, pin)
+      setSaved(true)
+      setEditing(false)
+      setJustSaved(true)
+      setPin('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="rounded-card bg-bg-secondary p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-white shadow-soft ${
+            saved ? 'bg-gradient-to-br from-[#34c759] to-[#30b0c7]' : 'bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]'
+          }`}
+        >
+          {saved ? <Check className="size-5" strokeWidth={2.5} /> : <KeyRound className="size-5" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-headline font-semibold">{saved ? t.savedTitle : t.title}</h2>
+          <p className="mt-0.5 text-subhead text-label-secondary">{saved ? t.savedText(inviteCode, name) : t.text}</p>
+        </div>
+      </div>
+
+      {justSaved && !editing && (
+        <p role="status" className="mt-4 animate-toast-in rounded-field bg-success-soft px-4 py-3 text-subhead font-medium text-success">
+          {t.done}
+        </p>
+      )}
+
+      {editing ? (
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
+          <div className="flex-1">
+            <Input
+              label={saved ? t.newPin : t.pinLabel}
+              hint={t.hint}
+              error={error ?? undefined}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              value={pin}
+              onChange={(event) => {
+                setPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                setError(null)
+              }}
+              maxLength={6}
+              placeholder="••••"
+              className="tracking-[0.4em] placeholder:tracking-[0.4em]"
+            />
+          </div>
+          <div className="flex gap-2 sm:pt-7">
+            {saved && (
+              <Button type="button" variant="secondary" onClick={() => setEditing(false)} className="flex-1 sm:flex-none">
+                {t.cancel}
+              </Button>
+            )}
+            <Button type="submit" loading={saving} className="flex-1 sm:flex-none">
+              {saved ? t.change : t.create}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setEditing(true)
+            setJustSaved(false)
+          }}
+          className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97]"
+        >
+          <KeyRound className="size-4" aria-hidden />
+          {t.changeButton}
+        </button>
+      )}
+    </section>
   )
 }
 

@@ -22,10 +22,9 @@ const en: Record<string, string> = {
     'Someone has already seen who they drew. To keep it fair, the draw can no longer be undone',
   'Este link já foi usado. Se não foi você, peça para quem organiza gerar um novo':
     'This link has already been used. If it was not you, ask the organizer to create a new one',
-  'Essa pessoa já viu quem tirou. O link dela não pode mais ser trocado':
-    'This person has already seen who they drew. Their link can no longer be changed',
   'Este link não é de quem organiza o grupo': 'This link does not belong to the group organizer',
   'Todos precisam ver quem tiraram antes de sortear de novo': 'Everyone needs to see who they drew before drawing again',
+  'O PIN precisa ter de 4 a 6 números': 'The PIN must have 4 to 6 digits',
   'Informe o nome': 'Enter the name',
   'Nome inválido': 'Invalid name',
   'Use no máximo 60 caracteres': 'Use at most 60 characters',

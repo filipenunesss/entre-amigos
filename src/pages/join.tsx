@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowRight, Eye, Gift, ListChecks } from 'lucide-react'
+import { ArrowRight, Eye, Gift, KeyRound, ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
@@ -32,8 +32,14 @@ const copy = defineCopy({
     openParticipation: 'Abrir minha participação',
     openAdminPanel: 'Abrir painel do organizador',
     drawnTitle: 'O sorteio já aconteceu',
-    drawnText: (organizer: string | null) =>
-      `Este grupo não aceita mais pessoas. Se você já participa, abra o link pessoal que recebeu. Se não, fale com ${organizer ?? 'quem organiza'}.`,
+    drawnText: 'Este grupo não aceita mais pessoas. Se você já participa, abra o link pessoal que recebeu.',
+    lostTitle: 'Perdeu seu link?',
+    lostSteps: (organizer: string | null) => [
+      'Procure a mensagem em que você recebeu seu link pessoal ou o convite.',
+      'Se você criou um PIN, recupere sozinho no botão abaixo.',
+      `Se não, peça a ${organizer ?? 'quem organiza'} um novo link pelo painel do grupo.`,
+    ],
+    recover: 'Recuperar com PIN',
     joinTitle: 'Entrar no grupo',
     joinDescription: 'Use o nome pelo qual a turma te conhece.',
     nameLabel: 'Seu nome',
@@ -62,8 +68,14 @@ const copy = defineCopy({
     openParticipation: 'Open my page',
     openAdminPanel: 'Open organizer panel',
     drawnTitle: 'The draw already happened',
-    drawnText: (organizer: string | null) =>
-      `This group isn't taking new people. If you're already in, open the personal link you received. If not, talk to ${organizer ?? 'the organizer'}.`,
+    drawnText: "This group isn't taking new people. If you're already in, open the personal link you received.",
+    lostTitle: 'Lost your link?',
+    lostSteps: (organizer: string | null) => [
+      'Look for the message where you got your personal link or the invite.',
+      'If you created a PIN, recover it yourself with the button below.',
+      `If not, ask ${organizer ?? 'the organizer'} for a new link from the group panel.`,
+    ],
+    recover: 'Recover with PIN',
     joinTitle: 'Join the group',
     joinDescription: 'Use the name your friends know you by.',
     nameLabel: 'Your name',
@@ -163,8 +175,27 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
           </Link>
         </Card>
       ) : group.status === 'drawn' ? (
-        <Card title={t.drawnTitle}>
-          <p className="text-body text-label-secondary">{t.drawnText(group.organizer_name)}</p>
+        <Card title={t.drawnTitle} description={t.drawnText}>
+          <div className="rounded-field bg-field p-4 shadow-soft">
+            <h3 className="text-headline font-semibold">{t.lostTitle}</h3>
+            <ol className="mt-3 flex flex-col gap-2.5">
+              {t.lostSteps(group.organizer_name).map((step, index) => (
+                <li key={step} className="flex items-start gap-3 text-subhead text-label-secondary">
+                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-footnote font-semibold text-accent tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="pt-0.5">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <Link
+            to={paths.recover(inviteCode)}
+            className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-accent px-5 text-headline font-semibold text-white transition hover:bg-accent-hover active:scale-[0.98]"
+          >
+            <KeyRound className="size-5" aria-hidden />
+            {t.recover}
+          </Link>
         </Card>
       ) : (
         <Card title={t.joinTitle} description={t.joinDescription}>

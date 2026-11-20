@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight, ChevronRight, Settings, Ticket } from 'lucide-react'
+import { ArrowRight, ChevronRight, KeyRound, Settings, Ticket } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
@@ -43,6 +43,7 @@ const copy = defineCopy({
     ticket: 'Convite',
     inviteTitle: 'Recebeu um convite?',
     inviteDescription: 'Digite o código ou cole o link que te enviaram.',
+    lostLink: 'Perdeu seu link? Recupere com seu PIN',
     inviteCodeLabel: 'Código do convite',
     inviteCodePlaceholder: 'Exemplo: K7M2QX9A',
     join: 'Entrar',
@@ -70,6 +71,7 @@ const copy = defineCopy({
     ticket: 'Invite',
     inviteTitle: 'Got an invite?',
     inviteDescription: 'Type the code or paste the link you received.',
+    lostLink: 'Lost your link? Recover it with your PIN',
     inviteCodeLabel: 'Invite code',
     inviteCodePlaceholder: 'Example: K7M2QX9A',
     join: 'Join',
@@ -293,6 +295,13 @@ export function HomePage() {
                 </Button>
               )}
             </form>
+            <Link
+              to={paths.recover(inviteCode.length === 8 ? inviteCode : undefined)}
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-subhead font-medium text-accent hover:underline"
+            >
+              <KeyRound className="size-4" aria-hidden />
+              {t.lostLink}
+            </Link>
           </section>
         </div>
       </div>
