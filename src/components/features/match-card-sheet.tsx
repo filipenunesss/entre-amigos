@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, ImageDown, LoaderCircle, X } from 'lucide-react'
+import { Check, Download, ImageDown, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy } from '@/i18n/use-locale'
@@ -15,6 +15,10 @@ const copy = defineCopy({
     hint: 'No celular, você também pode tocar e segurar a imagem para salvar na galeria.',
     close: 'Fechar',
     failed: 'Não foi possível gerar o cartão. Tente de novo.',
+    sharedTitle: 'Prontinho!',
+    sharedText: 'Se você tocou em Salvar imagem, o cartão já está na sua galeria de fotos.',
+    downloadedTitle: 'Imagem baixada!',
+    downloadedText: 'Ela fica na pasta de downloads do aparelho. No iPhone, abra o app Arquivos.',
   },
   en: {
     title: 'Your secret santa card',
@@ -25,6 +29,10 @@ const copy = defineCopy({
     hint: 'On your phone, you can also tap and hold the image to save it to your gallery.',
     close: 'Close',
     failed: "Couldn't create the card. Please try again.",
+    sharedTitle: 'All set!',
+    sharedText: 'If you tapped Save Image, the card is already in your photos.',
+    downloadedTitle: 'Image downloaded!',
+    downloadedText: "It's in your device's downloads folder. On iPhone, open the Files app.",
   },
 })
 
@@ -46,6 +54,7 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
   const downloadRef = useRef<HTMLAnchorElement>(null)
   const [image, setImage] = useState<{ url: string; fileName: string; file: File | null } | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [done, setDone] = useState<'shared' | 'downloaded' | null>(null)
   const [failed, setFailed] = useState(false)
   const t = useCopy(copy)
 
@@ -56,6 +65,7 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
     let active = true
     setImage(null)
     setFailed(false)
+    setDone(null)
     import('@/lib/match-card')
       .then(async ({ renderMatchCard, matchCardFileName }) => {
         const url = await renderMatchCard(data)
@@ -76,6 +86,7 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
     setSharing(true)
     try {
       await navigator.share({ files: [image.file] })
+      setDone('shared')
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) downloadRef.current?.click()
     } finally {
@@ -130,7 +141,21 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
             )}
           </div>
 
-          <p className="mt-4 text-center text-footnote text-label-tertiary">{t.hint}</p>
+          <div role="status" aria-live="polite" className="mt-4">
+            {done ? (
+              <div key={done} className="flex animate-toast-in items-start gap-3 rounded-field bg-success-soft p-3.5">
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white">
+                  <Check className="size-4" strokeWidth={3} aria-hidden />
+                </span>
+                <div>
+                  <p className="text-subhead font-semibold">{done === 'shared' ? t.sharedTitle : t.downloadedTitle}</p>
+                  <p className="text-footnote text-label-secondary">{done === 'shared' ? t.sharedText : t.downloadedText}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-center text-footnote text-label-tertiary">{t.hint}</p>
+            )}
+          </div>
 
           <div className="mt-5 flex flex-col gap-2.5">
             {image?.file ? (
@@ -149,6 +174,7 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
                 ref={downloadRef}
                 href={image.url}
                 download={image.fileName}
+                onClick={() => setDone('downloaded')}
                 className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button px-5 text-headline font-semibold transition duration-200 ease-standard active:scale-[0.98] ${
                   image.file ? 'bg-accent-soft text-accent hover:bg-accent/15' : 'bg-accent text-white hover:bg-accent-hover'
                 }`}
