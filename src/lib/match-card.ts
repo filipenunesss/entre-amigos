@@ -17,7 +17,7 @@ export interface MatchCardData {
 const copy = defineCopy({
   pt: {
     kicker: 'Amigo secreto',
-    youDrew: 'Você tirou',
+    youDrew: 'Parabéns, você tirou',
     upTo: (budget: string) => `Até ${budget}`,
     exchange: (date: string) => `Troca em ${date}`,
     wishlist: 'Lista de desejos',
@@ -31,7 +31,7 @@ const copy = defineCopy({
   },
   en: {
     kicker: 'Secret santa',
-    youDrew: 'You drew',
+    youDrew: 'Congrats, you drew',
     upTo: (budget: string) => `Up to ${budget}`,
     exchange: (date: string) => `Exchange on ${date}`,
     wishlist: 'Wishlist',
