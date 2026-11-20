@@ -224,24 +224,26 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
         </Card>
       )}
 
-      <section aria-labelledby="how-title" className="px-1">
-        <h2 id="how-title" className="text-headline font-semibold">
-          {t.howTitle}
-        </h2>
-        <ol className="mt-3 flex flex-col gap-3">
-          {t.howItWorks.map((text, index) => {
-            const Icon = howItWorksIcons[index] ?? Gift
-            return (
-              <li key={text} className="flex items-start gap-3 text-subhead text-label-secondary">
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <span className="pt-1.5">{text}</span>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      {!alreadyIn && (
+        <section aria-labelledby="how-title" className="px-1">
+          <h2 id="how-title" className="text-headline font-semibold">
+            {t.howTitle}
+          </h2>
+          <ol className="mt-3 flex flex-col gap-3">
+            {t.howItWorks.map((text, index) => {
+              const Icon = howItWorksIcons[index] ?? Gift
+              return (
+                <li key={text} className="flex items-start gap-3 text-subhead text-label-secondary">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="pt-1.5">{text}</span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
     </div>
   )
 }
