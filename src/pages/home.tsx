@@ -29,13 +29,13 @@ const copy = defineCopy({
     steps: [
       { word: 'Crie', text: 'Dê um nome ao grupo, escolha a data da troca e combine o valor do presente. Em menos de um minuto está pronto.' },
       { word: 'Convide', text: 'Mande o link para amigos, família ou colegas de trabalho. Cada um entra com o nome e conta o que gostaria de ganhar.' },
-      { word: 'Sorteie', text: 'Em um toque, cada pessoa descobre só quem tirou. Nem quem organiza fica sabendo.' },
+      { word: 'Sorteie', text: 'Quem organiza faz o sorteio em um toque. Cada um descobre só quem tirou, e nem o organizador fica sabendo.' },
     ],
     yourGroups: 'Seus grupos',
     youOrganize: 'Você organiza',
     youParticipate: 'Você participa',
     createTitle: 'Criar um grupo',
-    createDescription: 'Leva menos de um minuto. Você adiciona as pessoas em seguida.',
+    createDescription: 'É rapidinho. Depois é só chamar a turma.',
     yourName: 'Seu nome',
     yourNamePlaceholder: 'Exemplo: Ana Souza',
     yourNameHint: 'Você também entra no sorteio.',
@@ -57,13 +57,13 @@ const copy = defineCopy({
     steps: [
       { word: 'Create', text: 'Name the group, pick the exchange date and agree on a gift budget. It takes less than a minute.' },
       { word: 'Invite', text: 'Send the link to friends, family or coworkers. Everyone joins with their name and says what they’d like to get.' },
-      { word: 'Draw', text: 'In one tap, each person finds out only who they drew. Not even the organizer knows.' },
+      { word: 'Draw', text: 'The organizer runs the draw in one tap. Each person finds out only who they drew, and not even the organizer knows.' },
     ],
     yourGroups: 'Your groups',
     youOrganize: 'You organize',
     youParticipate: 'You participate',
     createTitle: 'Create a group',
-    createDescription: 'Takes less than a minute. You add people right after.',
+    createDescription: "It's quick. Then just invite everyone.",
     yourName: 'Your name',
     yourNamePlaceholder: 'Example: Anna Smith',
     yourNameHint: 'You’re in the draw too.',
@@ -165,6 +165,7 @@ export function HomePage() {
             event.preventDefault()
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
             form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+            form.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true })
           }}
           className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-button bg-accent px-6 text-headline font-semibold text-white transition hover:bg-accent-hover"
         >
