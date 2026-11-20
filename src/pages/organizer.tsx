@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Ban, Check, Copy, Eye, EyeOff, Gift, KeyRound, Link2, ListChecks, Lock, Pencil, Plus, RefreshCw, RotateCcw, Send, ShieldAlert, Shuffle, Trash2, X } from 'lucide-react'
+import { Ban, Check, Copy, Eye, EyeOff, Gift, KeyRound, Link2, Lock, Pencil, Plus, RefreshCw, RotateCcw, Send, ShieldAlert, Shuffle, Trash2, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
@@ -24,14 +24,12 @@ const copy = defineCopy({
   pt: {
     eyebrow: 'Painel do organizador',
     closeEdit: 'Fechar edição',
-    edit: 'Editar',
+    edit: 'Editar grupo',
     panelLink: 'Link do painel',
-    myWishlist: 'Minha lista de desejos',
     createdTitle: 'Grupo criado! Agora convide a turma',
     privateTitle: 'Seu acesso de organizador',
-    privateBadge: 'Só para você',
     panelLinkDescription:
-      'Este link controla o grupo inteiro. Não envie para a turma: para chamar as pessoas, use o convite acima. Guarde nas suas notas. Se perder, dá para recuperar pelo seu link pessoal, em Minha lista de desejos.',
+      'Este link dá acesso total ao grupo, então não envie para os participantes. Guarde nas suas notas. Se perder, é só abrir sua lista de desejos pelo botão na sua linha em Participantes.',
     copyPanelLink: 'Copiar meu link de organizador',
     panelCopied: 'Link de organizador copiado. Não compartilhe.',
     gate: {
@@ -57,14 +55,14 @@ const copy = defineCopy({
       inviteMore: (n: number) => `Convide pelo menos mais ${n} ${n === 1 ? 'pessoa' : 'pessoas'} para poder sortear.`,
       ready: 'Quando todos tiverem entrado, é só fazer o sorteio.',
       notSeen: (pending: number, total: number) => `${pending} de ${total} ainda não ${pending === 1 ? 'viu' : 'viram'} quem tirou.`,
-      allDone: 'Todos já viram quem tiraram. Agora é só esperar o dia da troca!',
     },
     editTitle: 'Editar informações',
     saveChanges: 'Salvar alterações',
     participants: {
       title: 'Participantes',
-      description: (count: number, withWishlist: number) =>
-        `${count} no grupo · ${withWishlist} ${withWishlist === 1 ? 'fez' : 'fizeram'} a lista de desejos`,
+      wishlists: 'Listas prontas',
+      seen: 'Já viram seu amigo oculto',
+      of: 'de',
       added: (name: string) => `${name} foi adicionado. Envie o link de acesso.`,
       removeTitle: (name: string) => `Remover ${name}?`,
       removeMessage: 'A pessoa sai do grupo e o link pessoal dela deixa de funcionar.',
@@ -77,6 +75,9 @@ const copy = defineCopy({
       resetLabel: (name: string) => `Gerar novo link para ${name}`,
       resetDone: (name: string) => `Novo link gerado. Envie para ${name}.`,
       you: 'você',
+      makeWishlist: 'Fazer lista',
+      editWishlist: 'Editar minha lista de desejos',
+      wishlistLabel: 'Abrir minha lista de desejos',
       hasWishlist: 'Fez a lista',
       noWishlist: 'Sem lista',
       linkActive: 'Link ativo',
@@ -115,10 +116,8 @@ const copy = defineCopy({
       undoMessage: 'O resultado atual é apagado e o grupo volta a aceitar pessoas. Será preciso sortear de novo.',
       undoConfirm: 'Desfazer',
       undone: 'Sorteio desfeito',
-      drawnTitle: 'Sorteio feito',
-      drawnDescription: 'Cada pessoa vê quem tirou pelo próprio link. Nem você sabe o resultado dos outros.',
-      revealedLabel: 'Já viram quem tiraram',
-      revealedAria: 'Pessoas que já viram quem tiraram',
+      drawnTitle: 'Sorteio feito!',
+      drawnDescription: 'Agora é com a turma: cada um descobre quem tirou pelo próprio link. O segredo está guardado, nem você sabe quem tirou quem.',
       seeMine: 'Ver quem eu tirei',
       locked: 'Como alguém já viu quem tirou (inclusive quem organiza), o sorteio não pode mais ser desfeito.',
       undo: 'Desfazer sorteio',
@@ -146,14 +145,12 @@ const copy = defineCopy({
   en: {
     eyebrow: 'Organizer panel',
     closeEdit: 'Done editing',
-    edit: 'Edit',
+    edit: 'Edit group',
     panelLink: 'Panel link',
-    myWishlist: 'My wishlist',
     createdTitle: 'Group created! Now invite everyone',
     privateTitle: 'Your organizer access',
-    privateBadge: 'Only for you',
     panelLinkDescription:
-      "This link controls the whole group. Don't send it to the others: to bring people in, use the invite above. Save it in your notes. If you lose it, you can get it back from your personal link, under My wishlist.",
+      "This link gives full access to the group, so don't send it to the participants. Save it in your notes. If you lose it, just open your wishlist from the button on your row under Participants.",
     copyPanelLink: 'Copy my organizer link',
     panelCopied: "Organizer link copied. Don't share it.",
     gate: {
@@ -179,14 +176,14 @@ const copy = defineCopy({
       inviteMore: (n: number) => `Invite at least ${n} more ${n === 1 ? 'person' : 'people'} to run the draw.`,
       ready: "Once everyone's in, just run the draw.",
       notSeen: (pending: number, total: number) => `${pending} of ${total} haven't seen who they got yet.`,
-      allDone: 'Everyone has seen who they got. Now just wait for the exchange!',
     },
     editTitle: 'Edit details',
     saveChanges: 'Save changes',
     participants: {
       title: 'Participants',
-      description: (count: number, withWishlist: number) =>
-        `${count} in the group · ${withWishlist} ${withWishlist === 1 ? 'has' : 'have'} a wishlist`,
+      wishlists: 'Wishlists',
+      seen: 'Saw their secret santa',
+      of: 'of',
       added: (name: string) => `${name} was added. Send them their link.`,
       removeTitle: (name: string) => `Remove ${name}?`,
       removeMessage: "They'll leave the group and their personal link will stop working.",
@@ -199,6 +196,9 @@ const copy = defineCopy({
       resetLabel: (name: string) => `Create a new link for ${name}`,
       resetDone: (name: string) => `New link created. Send it to ${name}.`,
       you: 'you',
+      makeWishlist: 'Make list',
+      editWishlist: 'Edit my wishlist',
+      wishlistLabel: 'Open my wishlist',
       hasWishlist: 'Has a wishlist',
       noWishlist: 'No wishlist',
       linkActive: 'Link active',
@@ -237,10 +237,8 @@ const copy = defineCopy({
       undoMessage: "The current result will be erased and the group will accept people again. You'll need to draw again.",
       undoConfirm: 'Undo',
       undone: 'Draw undone',
-      drawnTitle: 'Draw complete',
-      drawnDescription: "Each person sees who they got through their own link. Not even you know the others' results.",
-      revealedLabel: 'Saw who they got',
-      revealedAria: 'People who have seen who they got',
+      drawnTitle: 'Draw complete!',
+      drawnDescription: "Now it's everyone's turn: each person finds out who they got through their own link. The secret is safe, not even you know who got whom.",
       seeMine: 'See who I got',
       locked: 'Someone has already seen who they got (organizer included), so the draw can no longer be undone.',
       undo: 'Undo draw',
@@ -332,13 +330,12 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
   const share = shareMessages(locale)
   const justCreated = (location.state as { justCreated?: boolean } | null)?.justCreated === true
   const { group, participants } = view
-  const organizer = participants.find((p) => p.is_organizer)
   const isOpen = group.status === 'open'
   const [editing, setEditing] = useState(false)
   const [showAdminLink, setShowAdminLink] = useState(justCreated)
 
   const pill =
-    'inline-flex min-h-10 items-center gap-1.5 rounded-full bg-fill px-3.5 text-subhead font-medium text-label transition hover:bg-fill-strong'
+    'inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97] aria-expanded:bg-accent aria-expanded:text-white'
 
   return (
     <div className="flex flex-col gap-6">
@@ -357,12 +354,6 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
             <Link2 className="size-4" aria-hidden />
             {t.panelLink}
           </button>
-          {organizer?.access_token && (
-            <Link to={paths.participant(organizer.access_token)} className={pill}>
-              <ListChecks className="size-4" aria-hidden />
-              {t.myWishlist}
-            </Link>
-          )}
         </div>
       </section>
 
@@ -422,15 +413,14 @@ function Progress({ view }: { view: AdminView }) {
     { label: t.allSeen, done: drawn && revealed === total },
   ]
   const current = steps.findIndex((step) => !step.done)
+  if (current === -1) return null
   const missing = Math.max(0, 3 - total)
 
   const next = !drawn
     ? missing > 0
       ? t.inviteMore(missing)
       : t.ready
-    : revealed < total
-      ? t.notSeen(total - revealed, total)
-      : t.allDone
+    : t.notSeen(total - revealed, total)
 
   return (
     <section aria-label={t.label} className="rounded-card bg-bg-secondary p-5 sm:p-6">
@@ -441,12 +431,12 @@ function Progress({ view }: { view: AdminView }) {
             <li key={step.label} className="relative flex flex-col items-center gap-2 text-center">
               {index > 0 && (
                 <span
-                  className={`absolute top-3.5 right-1/2 h-0.5 w-full -translate-y-1/2 ${steps[index - 1]?.done ? 'bg-success' : 'bg-separator'}`}
+                  className={`absolute top-3.5 right-[calc(50%+1.375rem)] left-[calc(-50%+1.375rem)] h-0.5 -translate-y-1/2 rounded-full ${steps[index - 1]?.done ? 'bg-success' : 'bg-separator'}`}
                   aria-hidden
                 />
               )}
               <span
-                className={`relative inline-flex size-7 items-center justify-center rounded-full text-footnote font-semibold ring-4 ring-bg-secondary transition ${
+                className={`relative inline-flex size-7 items-center justify-center rounded-full text-footnote font-semibold transition ${
                   step.done ? 'bg-success text-white' : active ? 'bg-accent text-white' : 'bg-fill-strong text-label-tertiary'
                 }`}
                 aria-hidden
@@ -527,6 +517,24 @@ function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; o
   )
 }
 
+function Stat({ label, value, total, icon: Icon, tone }: { label: string; value: number; total: number; icon: LucideIcon; tone: string }) {
+  const t = useCopy(copy).participants
+  const complete = total > 0 && value === total
+
+  return (
+    <li className="relative flex items-center gap-3 px-4 py-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[3.75rem] not-first:before:h-px not-first:before:bg-separator/60">
+      <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-white shadow-soft ${tone}`} aria-hidden>
+        <Icon className="size-[1.125rem]" strokeWidth={2.25} />
+      </span>
+      <span className="min-w-0 flex-1 text-subhead font-medium">{label}</span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-subhead text-label-secondary tabular-nums">
+        {complete && <Check className="size-4 text-success" strokeWidth={2.5} aria-hidden />}
+        <span className="font-semibold text-label">{value}</span> {t.of} {total}
+      </span>
+    </li>
+  )
+}
+
 function Participants({ token, view, reload }: ContentProps) {
   const { toast, confirm } = useFeedback()
   const { group, participants } = view
@@ -602,15 +610,17 @@ function Participants({ token, view, reload }: ContentProps) {
   }
 
   const withWishlist = participants.filter((p) => p.has_wishlist).length
+  const revealed = participants.filter((p) => p.revealed).length
 
   return (
-    <Card
-      title={t.title}
-      description={t.description(participants.length, withWishlist)}
-    >
+    <Card title={t.title}>
+      <ul className="mb-4 rounded-field bg-field shadow-soft">
+        <Stat label={t.wishlists} value={withWishlist} total={participants.length} icon={Gift} tone="bg-gradient-to-br from-[#ff5c5c] to-[#ff9f0a]" />
+        {!isOpen && <Stat label={t.seen} value={revealed} total={participants.length} icon={Eye} tone="bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]" />}
+      </ul>
       <ul className="flex flex-col divide-y divide-separator/60">
         {participants.map((participant) => (
-          <li key={participant.id} className="flex items-center gap-3 py-3">
+          <li key={participant.id} className="flex flex-wrap items-center gap-3 py-3">
             <Avatar name={participant.name} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-headline font-medium">
@@ -636,6 +646,18 @@ function Participants({ token, view, reload }: ContentProps) {
                 )}
               </p>
             </div>
+            {participant.is_organizer && participant.access_token && (
+              <Link
+                to={paths.participant(participant.access_token)}
+                title={t.wishlistLabel}
+                className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-4 whitespace-nowrap sm:min-h-10 sm:w-auto sm:shrink-0 sm:px-3.5 text-subhead font-medium transition ${
+                  participant.has_wishlist ? 'bg-fill-strong text-label hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-white hover:bg-accent-hover'
+                }`}
+              >
+                <Gift className="size-4" aria-hidden />
+                {participant.has_wishlist ? t.editWishlist : t.makeWishlist}
+              </Link>
+            )}
             {participant.claim_token && (
               <ShareButtons
                 compact
@@ -862,31 +884,13 @@ function DrawPanel({ token, view, reload }: ContentProps) {
   const allRevealed = participants.length > 0 && revealedCount === participants.length
 
   if (group.status === 'drawn') {
-    const percent = participants.length ? Math.round((revealedCount / participants.length) * 100) : 0
     return (
       <Card title={t.drawnTitle} description={t.drawnDescription}>
         <div className="flex flex-col gap-4">
-          <div>
-            <div className="flex justify-between text-subhead">
-              <span className="text-label-secondary">{t.revealedLabel}</span>
-              <span className="font-semibold tabular-nums">
-                {revealedCount}/{participants.length}
-              </span>
-            </div>
-            <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-fill-strong"
-              role="progressbar"
-              aria-valuenow={revealedCount}
-              aria-valuemin={0}
-              aria-valuemax={participants.length}
-              aria-label={t.revealedAria}
-            >
-              <div className="h-full rounded-full bg-success transition-all duration-500" style={{ width: `${percent}%` }} />
-            </div>
-          </div>
           {organizer?.access_token && (
             <Link
               to={paths.participant(organizer.access_token)}
+              state={{ focusReveal: true }}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-accent px-5 text-headline font-semibold text-white hover:bg-accent-hover"
             >
               <Gift className="size-5" aria-hidden />
@@ -991,13 +995,10 @@ function PrivateAccess({ token }: { token: string }) {
 
   return (
     <section className="rounded-card border border-dashed border-separator p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="inline-flex items-center gap-2 text-headline font-semibold">
-          <Lock className="size-4 text-label-secondary" aria-hidden />
-          {t.privateTitle}
-        </h2>
-        <span className="rounded-full bg-fill px-2.5 py-1 text-footnote font-medium text-label-secondary">{t.privateBadge}</span>
-      </div>
+      <h2 className="inline-flex items-center gap-2 text-headline font-semibold">
+        <Lock className="size-4 text-label-secondary" aria-hidden />
+        {t.privateTitle}
+      </h2>
       <p className="mt-2 text-subhead text-label-secondary">{t.panelLinkDescription}</p>
       <Button variant="secondary" onClick={copyLink} icon={<Copy className="size-5" aria-hidden />} className="mt-4" block>
         {t.copyPanelLink}
