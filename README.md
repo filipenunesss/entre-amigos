@@ -27,7 +27,7 @@ Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br]
 - Sem contas: o acesso é feito por tokens UUID aleatórios nos links do organizador e dos participantes
 - Tabelas com RLS ativo e sem acesso direto; leitura e escrita apenas pelas funções RPC, que validam o token em cada chamada
 - Sorteio com aleatoriedade criptográfica e bloqueio para desfazer depois que alguém já viu o resultado
-- Limite de requisições por IP nas operações públicas (IP armazenado apenas como hash)
+- Limite de requisições por IP nas operações públicas (IP armazenado apenas como hash); a entrada em grupos também é limitada por convite, para não barrar turmas grandes na mesma rede
 - Headers de segurança na Vercel: CSP restritiva, HSTS, `Referrer-Policy: no-referrer`, bloqueio de iframe e `noindex` nas páginas com token
 
 ## Rotas
@@ -71,7 +71,7 @@ Scripts:
 
 ## Testes
 
-Os testes de ponta a ponta usam o Supabase definido no `.env`, criam grupos com o prefixo `Teste E2E` e os excluem ao final. Eles cobrem o fluxo principal na interface (criar grupo, entrar pelo convite, sortear, ver o resultado e recuperar com PIN) e as regras do sorteio no banco (ninguém tira a si mesmo, restrições respeitadas, resultado fixo depois de visto e bloqueio para desfazer). Como os gatilhos de estatística continuam ativos, cada execução também entra nos números do painel geral; o ideal é rodar contra um Supabase local ou de testes.
+Os testes de ponta a ponta usam o Supabase definido no `.env`, criam grupos com o prefixo `Teste E2E` e os excluem ao final. Eles cobrem o fluxo principal na interface (criar grupo, entrar pelo convite, sortear, ver o resultado e recuperar com PIN) e as regras do sorteio no banco (ninguém tira a si mesmo, restrições respeitadas, resultado fixo depois de visto e bloqueio para desfazer). Grupos com esse prefixo não entram nas estatísticas do painel geral.
 
 ```bash
 pnpm exec playwright install chromium

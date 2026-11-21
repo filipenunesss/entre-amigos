@@ -1,0 +1,50 @@
+import { CalendarCheck, Eye, KeyRound, Shuffle, Users, type LucideIcon } from 'lucide-react'
+import type { Metric } from '@/lib/admin'
+import { parseIsoDate } from '@/lib/format'
+
+export const number = new Intl.NumberFormat('pt-BR')
+
+export const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
+export function formatDay(iso: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
+  return parseIsoDate(iso).toLocaleDateString('pt-BR', options)
+}
+
+export const tones = {
+  warm: { tile: 'from-[#ff5c5c] to-[#ff9f0a]', bar: 'from-[#ff9f0a] to-[#ff5c5c]', text: 'text-[#ff6b3d]' },
+  blue: { tile: 'from-[#0a84ff] to-[#5e5ce6]', bar: 'from-[#5e5ce6] to-[#0a84ff]', text: 'text-[#2f7bff]' },
+  pink: { tile: 'from-[#bf5af2] to-[#ff375f]', bar: 'from-[#ff375f] to-[#bf5af2]', text: 'text-[#e0479e]' },
+  green: { tile: 'from-[#34c759] to-[#30b0c7]', bar: 'from-[#30b0c7] to-[#34c759]', text: 'text-[#28a86a]' },
+} as const
+
+export type Tone = keyof typeof tones
+
+export const metrics: { key: Metric; label: string; title: string; icon: LucideIcon; tone: Tone }[] = [
+  { key: 'groups_created', label: 'Grupos', title: 'Grupos criados', icon: CalendarCheck, tone: 'warm' },
+  { key: 'participants_joined', label: 'Pessoas', title: 'Participantes', icon: Users, tone: 'blue' },
+  { key: 'draws', label: 'Sorteios', title: 'Sorteios feitos', icon: Shuffle, tone: 'pink' },
+  { key: 'reveals', label: 'Vistos', title: 'Resultados vistos', icon: Eye, tone: 'green' },
+  { key: 'recoveries', label: 'Links', title: 'Links recuperados', icon: KeyRound, tone: 'blue' },
+]
+
+export function todayBr() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
+export function daysUntil(iso: string) {
+  const [y1, m1, d1] = todayBr().split('-').map(Number)
+  const [y2, m2, d2] = iso.split('-').map(Number)
+  return Math.round((Date.UTC(y2 ?? 0, (m2 ?? 1) - 1, d2 ?? 1) - Date.UTC(y1 ?? 0, (m1 ?? 1) - 1, d1 ?? 1)) / 86_400_000)
+}
+
+export function relativeDays(iso: string) {
+  const diff = daysUntil(iso)
+  if (diff === 0) return 'hoje'
+  if (diff === 1) return 'amanhã'
+  if (diff === -1) return 'ontem'
+  return diff > 0 ? `em ${diff} dias` : `há ${-diff} dias`
+}
+
+export function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}

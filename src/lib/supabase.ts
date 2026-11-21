@@ -10,9 +10,10 @@ export interface RpcResult {
   error: { message: string; code?: string } | null
 }
 
-export async function rpc(name: string, args: Record<string, unknown> = {}): Promise<RpcResult> {
+export async function rpc(name: string, args: Record<string, unknown> = {}, options: { keepalive?: boolean } = {}): Promise<RpcResult> {
   const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
     method: 'POST',
+    keepalive: options.keepalive,
     headers: {
       apikey: anonKey,
       Authorization: `Bearer ${anonKey}`,

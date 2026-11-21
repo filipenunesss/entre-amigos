@@ -8,7 +8,7 @@ export function formatBudget(cents: number | null) {
   return currency.format(cents / 100)
 }
 
-function parseIsoDate(isoDate: string) {
+export function parseIsoDate(isoDate: string) {
   const [year, month, day] = isoDate.split('-').map(Number)
   return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1)
 }

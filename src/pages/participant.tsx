@@ -20,6 +20,7 @@ import type { MatchCardData } from '@/lib/match-card'
 import { api, type Match, type ParticipantView } from '@/services/api'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
+import { pill } from '@/components/ui/pill'
 
 const copy = defineCopy({
   pt: {
@@ -186,7 +187,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
             {group.event_date && (
               <a
                 href={`/api/calendar?token=${token}&lang=${locale}`}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97]"
+                className={pill}
               >
                 <CalendarPlus className="size-4" aria-hidden />
                 {t.addToCalendar}
@@ -512,7 +513,7 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
             setEditing(true)
             setJustSaved(false)
           }}
-          className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97]"
+          className={`mt-4 ${pill}`}
         >
           <KeyRound className="size-4" aria-hidden />
           {t.changeButton}
@@ -551,7 +552,30 @@ function Wishlist({ token, initial, autoFocus }: { token: string; initial: strin
     timer.current = window.setTimeout(() => void save(text), 900)
   }
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const latest = useRef(value)
+  useEffect(() => {
+    latest.current = value
+  }, [value])
+
+  useEffect(() => {
+    const flush = () => {
+      const text = latest.current
+      if (text.trim() === lastSaved.current.trim()) return
+      window.clearTimeout(timer.current)
+      lastSaved.current = text
+      void api.updateWishlist(token, text, { keepalive: true }).catch(() => undefined)
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', flush)
+      window.clearTimeout(timer.current)
+    }
+  }, [token])
 
   const status = {
     idle: null,
@@ -623,7 +647,7 @@ function OpenAdminPanel({ token, groupName, inviteCode }: { token: string; group
         type="button"
         onClick={open}
         disabled={loading}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97] disabled:opacity-60"
+        className={pill}
       >
         {loading ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Settings className="size-4" aria-hidden />}
         {t.openAdminPanel}

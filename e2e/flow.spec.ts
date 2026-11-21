@@ -77,3 +77,28 @@ test('criar grupo, convidar, sortear, ver o resultado e recuperar com PIN', asyn
   await expect(lost).toHaveURL(/\/participant\//)
   expect(await reveal(lost)).toBe(drawnByBruno)
 })
+
+test('lista de desejos é salva ao sair da página logo depois de digitar', async ({ page }) => {
+  const group = await rpc<{ admin_token: string; participant_token: string }>('create_group', {
+    p_name: testGroupName('lista'),
+    p_organizer_name: 'Ana',
+  })
+  adminTokens.push(group.admin_token)
+
+  await page.goto(`/participant/${group.participant_token}`)
+  await page.getByLabel('O que você gostaria de ganhar').fill('Livro de ficção científica')
+  await page.goto('/')
+
+  await expect
+    .poll(async () => {
+      const view = await rpc<{ me: { wishlist: string | null } }>('get_participant_view', { p_token: group.participant_token })
+      return view.me.wishlist
+    })
+    .toBe('Livro de ficção científica')
+})
+
+test('painel geral abre na tela de login', async ({ page }) => {
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: 'Painel geral' })).toBeVisible()
+  await expect(page.getByPlaceholder('voce@exemplo.com')).toBeVisible()
+})

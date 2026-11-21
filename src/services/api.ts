@@ -182,8 +182,8 @@ export const api = {
 
   revealMatch: (token: string) => call(rpc('reveal_match', { p_token: token }), match),
 
-  updateWishlist: (token: string, wishlist: string) =>
-    call(rpc('update_wishlist', { p_token: token, p_wishlist: wishlist })),
+  updateWishlist: (token: string, wishlist: string, options?: { keepalive?: boolean }) =>
+    call(rpc('update_wishlist', { p_token: token, p_wishlist: wishlist }, options)),
 
   setPin: (token: string, pin: string) => call(rpc('set_participant_pin', { p_token: token, p_pin: pin })),
 

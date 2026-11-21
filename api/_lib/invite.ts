@@ -1,3 +1,5 @@
+import { rpc } from './supabase.js'
+
 export interface InviteCard {
   name: string
   event_date: string | null
@@ -21,18 +23,9 @@ export async function fetchInviteCard(code: string): Promise<InviteCard | null> 
   const cached = cache.get(code)
   if (cached && cached.expires > Date.now()) return cached.card
 
-  const url = process.env.VITE_SUPABASE_URL
-  const key = process.env.VITE_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('Missing Supabase configuration')
-
-  const response = await fetch(`${url}/rest/v1/rpc/get_invite_card`, {
-    method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_invite_code: code }),
-    signal: AbortSignal.timeout(5_000),
-  })
+  const response = await rpc<InviteCard>('get_invite_card', { p_invite_code: code })
   if (!response.ok) throw new Error(`Supabase responded ${response.status}`)
-  const card = (await response.json()) as InviteCard | null
+  const card = response.data
 
   if (cache.size > 500) cache.clear()
   cache.set(code, { card, expires: Date.now() + cacheTtl })
@@ -69,7 +62,7 @@ export function inviteMeta(card: InviteCard) {
 
   const call =
     card.status === 'drawn'
-      ? 'O sorteio já foi feito. Abra o link para ver quem você tirou.'
+      ? 'O sorteio já foi feito.'
       : 'Entre pelo link e escreva sua lista de desejos.'
 
   return { title, description: `${details.join(' · ')}. ${call}` }

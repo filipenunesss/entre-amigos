@@ -8,7 +8,9 @@ const fallbackTemplate = `<!doctype html>
     <title>Entramigos</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Entramigos" />
-    <meta property="og:image" content="${siteUrl}/og-image.png?v=2" />
+    <meta property="og:image" content="${siteUrl}/og-image.jpg?v=3" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Entramigos: O segredo está em quem você tira. Cartão de amigo secreto com o emoji de silêncio." />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="pt_BR" />

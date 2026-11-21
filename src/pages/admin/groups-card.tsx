@@ -1,0 +1,329 @@
+import { useEffect, useState } from 'react'
+import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, Hourglass, LoaderCircle, Search, Trash2, Users } from 'lucide-react'
+import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useFeedback } from '@/hooks/use-feedback'
+import { deleteGroup, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GroupFilter, type GroupSort } from '@/lib/admin'
+import { formatBudget, links } from '@/lib/format'
+import { Segmented } from './ui'
+import { number, formatDay, todayBr, daysUntil, relativeDays } from './utils'
+import { pill } from '@/components/ui/pill'
+
+const filters: { value: GroupFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'open', label: 'Abertos' },
+  { value: 'drawn', label: 'Sorteados' },
+  { value: 'expiring', label: 'Expirando' },
+]
+
+const sorts: { value: GroupSort; label: string }[] = [
+  { value: 'recent', label: 'Mais recentes' },
+  { value: 'exchange', label: 'Troca mais próxima' },
+  { value: 'size', label: 'Mais participantes' },
+  { value: 'expiring', label: 'Apagam primeiro' },
+]
+
+function csvCell(value: string | number | null) {
+  const text = value === null ? '' : String(value)
+  return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+export function GroupsCard({ onChange }: { onChange: () => void }) {
+  const { toast, confirm } = useFeedback()
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<GroupFilter>('all')
+  const [sort, setSort] = useState<GroupSort>('recent')
+  const [result, setResult] = useState<{ key: string; groups: AdminGroup[]; total: number; error: boolean } | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<string | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  const key = `${filter}:${sort}:${query}`
+  const loading = result?.key !== key
+  const groups = loading ? [] : result.groups
+  const total = loading ? 0 : result.total
+
+  useEffect(() => {
+    let active = true
+    listGroups(query, filter, sort, 0).then(
+      (page) => active && setResult({ key, groups: page.groups, total: page.total, error: false }),
+      () => active && setResult({ key, groups: [], total: 0, error: true }),
+    )
+    return () => {
+      active = false
+    }
+  }, [key, query, filter, sort])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const page = await listGroups(query, filter, sort, groups.length)
+      setResult((current) => current && { ...current, groups: [...current.groups, ...page.groups], total: page.total })
+    } catch {
+      toast('Não foi possível carregar mais grupos.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const all = await listAllGroups(query, filter, sort)
+      const header = ['Nome', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Apagado em']
+      const rows = all.map((group) => [
+        group.name,
+        group.invite_code,
+        group.status === 'drawn' ? 'Sorteado' : 'Aguardando sorteio',
+        group.created_at.slice(0, 10),
+        group.drawn_at?.slice(0, 10) ?? null,
+        group.event_date,
+        group.budget_cents === null ? null : (group.budget_cents / 100).toFixed(2).replace('.', ','),
+        group.participants,
+        group.wishlists,
+        group.revealed,
+        group.pins,
+        group.expires_on,
+      ])
+      const csv = [header, ...rows].map((row) => row.map(csvCell).join(';')).join('\n')
+      const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `entramigos-grupos-${todayBr()}.csv`
+      anchor.click()
+      URL.revokeObjectURL(url)
+      toast(`${number.format(all.length)} ${all.length === 1 ? 'grupo exportado' : 'grupos exportados'}`)
+    } catch {
+      toast('Não foi possível exportar os grupos.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function handleDelete(group: AdminGroup) {
+    const ok = await confirm({
+      title: `Excluir "${group.name}"?`,
+      message: 'O grupo, os participantes e o sorteio são apagados para sempre, e os links deixam de funcionar. Os totais do painel continuam contando.',
+      confirmLabel: 'Excluir grupo',
+      tone: 'danger',
+    })
+    if (!ok) return
+    setDeleting(group.id)
+    try {
+      await deleteGroup(group.id)
+      setResult((current) => current && { ...current, groups: current.groups.filter((item) => item.id !== group.id), total: current.total - 1 })
+      toast('Grupo excluído')
+      onChange()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Não foi possível excluir o grupo.')
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  async function copy(text: string, message: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast(message)
+    } catch {
+      window.prompt('Copie:', text)
+    }
+  }
+
+  return (
+    <Card
+      title="Grupos"
+      description="Nome, código e números de cada grupo. Nomes de participantes, listas e resultados não aparecem aqui."
+      action={
+        <button
+          type="button"
+          onClick={() => void exportCsv()}
+          disabled={exporting || loading || total === 0}
+          className={`shrink-0 ${pill}`}
+        >
+          {exporting ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
+          <span className="max-sm:sr-only">Exportar</span>
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <label className="relative">
+          <span className="sr-only">Buscar por nome ou código</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label-tertiary" aria-hidden />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar por nome ou código"
+            className="w-full rounded-field border border-transparent bg-field py-3 pr-4 pl-11 text-body shadow-soft placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Situação" options={filters} value={filter} onChange={(value) => setFilter(value as GroupFilter)} stretch />
+          <label className="relative sm:ml-auto">
+            <span className="sr-only">Ordenar</span>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as GroupSort)}
+              className="min-h-10 appearance-none rounded-full bg-fill-strong/70 py-2 pr-9 pl-3.5 text-subhead font-medium text-label focus:ring-4 focus:ring-accent-soft focus:outline-none"
+            >
+              {sorts.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-label-secondary" aria-hidden />
+          </label>
+        </div>
+      </div>
+
+      <div className="mt-5" aria-live="polite">
+        {loading ? (
+          <div className="flex justify-center py-10">
+            <LoaderCircle className="size-6 animate-spin text-label-tertiary" aria-hidden />
+          </div>
+        ) : result.error ? (
+          <p className="py-8 text-center text-subhead text-label-secondary">Não foi possível carregar os grupos.</p>
+        ) : groups.length === 0 ? (
+          <p className="py-8 text-center text-subhead text-label-secondary">Nenhum grupo encontrado.</p>
+        ) : (
+          <>
+            <p className="mb-2 px-1 text-footnote text-label-tertiary">
+              {number.format(total)} {total === 1 ? 'grupo' : 'grupos'}
+            </p>
+            <ul className="overflow-hidden rounded-field bg-field shadow-soft">
+              {groups.map((group) => (
+                <GroupRow
+                  key={group.id}
+                  group={group}
+                  open={expanded === group.id}
+                  deleting={deleting === group.id}
+                  onToggle={() => setExpanded((current) => (current === group.id ? null : group.id))}
+                  onCopyCode={() => void copy(group.invite_code, 'Código copiado')}
+                  onCopyLink={() => void copy(links.invite(group.invite_code), 'Link do convite copiado')}
+                  onDelete={() => void handleDelete(group)}
+                />
+              ))}
+            </ul>
+            {groups.length < total && (
+              <Button variant="ghost" block onClick={() => void loadMore()} loading={loadingMore} className="mt-3">
+                Carregar mais {Math.min(GROUPS_PAGE, total - groups.length)}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+interface GroupRowProps {
+  group: AdminGroup
+  open: boolean
+  deleting: boolean
+  onToggle: () => void
+  onCopyCode: () => void
+  onCopyLink: () => void
+  onDelete: () => void
+}
+
+function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onDelete }: GroupRowProps) {
+  const drawn = group.status === 'drawn'
+  const expiresSoon = daysUntil(group.expires_on) <= 14
+  const detailId = `group-${group.id}`
+  const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-footnote font-semibold transition active:scale-[0.97]'
+
+  const fullDate = (iso: string) =>
+    formatDay(iso, iso.slice(0, 4) === todayBr().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+
+  const details: { label: string; value: string; hint?: string }[] = [
+    { label: 'Criado', value: fullDate(group.created_at.slice(0, 10)) },
+    { label: 'Sorteado', value: group.drawn_at ? fullDate(group.drawn_at.slice(0, 10)) : '—' },
+    { label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined },
+    { label: 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' },
+    { label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` },
+    { label: 'Já viram', value: drawn ? `${group.revealed} de ${group.participants}` : '—' },
+    { label: 'Com PIN', value: `${group.pins} de ${group.participants}` },
+    { label: 'Apagado em', value: fullDate(group.expires_on), hint: relativeDays(group.expires_on) },
+  ]
+
+  return (
+    <li className="border-separator/60 not-first:border-t">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={detailId}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-fill/60"
+      >
+        <Avatar name={group.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-headline font-semibold">{group.name}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-footnote text-label-secondary">
+            <span className="font-mono tracking-wide">{group.invite_code}</span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="size-3.5" aria-hidden />
+              {group.participants}
+            </span>
+            <span className={`inline-flex items-center gap-1 ${drawn ? 'text-success' : ''}`}>
+              {drawn ? <Check className="size-3.5" aria-hidden /> : <CalendarCheck className="size-3.5" aria-hidden />}
+              {drawn ? `Sorteado · ${group.revealed}/${group.participants} viram` : 'Aguardando sorteio'}
+            </span>
+            {expiresSoon && (
+              <span className="inline-flex items-center gap-1 text-danger">
+                <Hourglass className="size-3.5" aria-hidden />
+                apaga {relativeDays(group.expires_on)}
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronDown className={`size-5 shrink-0 text-label-tertiary transition-transform duration-300 ease-standard ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+
+      {open && (
+        <div id={detailId} className="animate-toast-in px-4 pb-4">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 rounded-field bg-bg-secondary p-4 sm:grid-cols-2">
+            {details.map(({ label, value, hint }) => (
+              <div key={label} className="flex items-baseline justify-between gap-3 sm:block">
+                <dt className="shrink-0 text-footnote text-label-secondary">{label}</dt>
+                <dd className="text-right text-subhead font-medium sm:mt-0.5 sm:text-left">
+                  {value}
+                  {hint && <span className="font-normal text-label-secondary"> · {hint}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={onCopyCode} className={`${chip} bg-accent-soft text-accent hover:bg-accent/15`}>
+              <Copy className="size-4" aria-hidden />
+              Copiar código
+            </button>
+            <button type="button" onClick={onCopyLink} className={`${chip} bg-accent-soft text-accent hover:bg-accent/15`}>
+              <Copy className="size-4" aria-hidden />
+              Copiar convite
+            </button>
+            {!drawn && (
+              <a href={links.invite(group.invite_code)} target="_blank" rel="noreferrer" className={`${chip} bg-accent-soft text-accent hover:bg-accent/15`}>
+                <ExternalLink className="size-4" aria-hidden />
+                Abrir convite
+              </a>
+            )}
+            <button type="button" onClick={onDelete} disabled={deleting} className={`${chip} bg-danger-soft text-danger hover:brightness-95 disabled:opacity-50 sm:ml-auto`}>
+              {deleting ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
+              Excluir
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}

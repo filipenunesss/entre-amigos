@@ -1,4 +1,4 @@
-import { formatBudget, siteUrl } from './invite.js'
+import { formatBudget } from './invite.js'
 
 export interface CalendarGroup {
   name: string
@@ -51,23 +51,23 @@ const text = {
   pt: {
     summary: (name: string) => `Amigo secreto: ${name}`,
     budget: (value: string) => `Presente de até ${value}`,
-    footer: 'Abra seu link pessoal no Entramigos para ver quem você tirou e a lista de desejos.',
+    footer: (link: string) => `Seu link pessoal, para ver quem você tirou e a lista de desejos:\n${link}`,
     reminder: (name: string) => `Amanhã é a troca do amigo secreto ${name}`,
   },
   en: {
     summary: (name: string) => `Secret santa: ${name}`,
     budget: (value: string) => `Gift up to ${value}`,
-    footer: 'Open your personal link on Entramigos to see who you drew and their wishlist.',
+    footer: (link: string) => `Your personal link, to see who you drew and their wishlist:\n${link}`,
     reminder: (name: string) => `Tomorrow is the gift exchange for ${name}`,
   },
 }
 
-export function buildCalendar(group: CalendarGroup, lang: CalendarLang, now = new Date()) {
+export function buildCalendar(group: CalendarGroup, link: string, lang: CalendarLang, now = new Date()) {
   const t = text[lang]
   const description = [
     group.budget_cents !== null && t.budget(formatBudget(group.budget_cents)),
     group.notes,
-    t.footer,
+    t.footer(link),
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -81,11 +81,13 @@ export function buildCalendar(group: CalendarGroup, lang: CalendarLang, now = ne
     'BEGIN:VEVENT',
     `UID:${group.invite_code.toLowerCase()}@entramigos.com.br`,
     `DTSTAMP:${timestamp(now)}`,
+    `LAST-MODIFIED:${timestamp(now)}`,
+    `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`,
     `DTSTART;VALUE=DATE:${compactDate(group.event_date)}`,
     `DTEND;VALUE=DATE:${compactDate(nextDay(group.event_date))}`,
     `SUMMARY:${escapeText(`${t.summary(group.name)} 🎁`)}`,
     `DESCRIPTION:${escapeText(description)}`,
-    `URL:${siteUrl}`,
+    `URL:${link}`,
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',

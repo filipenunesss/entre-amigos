@@ -10,6 +10,7 @@ const group: CalendarGroup = {
 }
 
 const now = new Date('2026-11-21T12:00:00Z')
+const link = 'https://www.entramigos.com.br/participant/fe0587a1-7a04-4c9b-8faa-ce3313200b15'
 
 function unfold(ics: string) {
   return ics.replace(/\r\n /g, '')
@@ -17,7 +18,7 @@ function unfold(ics: string) {
 
 describe('buildCalendar', () => {
   it('cria um evento de dia inteiro na data da troca', () => {
-    const ics = unfold(buildCalendar(group, 'pt', now))
+    const ics = unfold(buildCalendar(group, link, 'pt', now))
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231\r\n')
     expect(ics).toContain('DTEND;VALUE=DATE:20270101\r\n')
     expect(ics).toContain('DTSTAMP:20261121T120000Z\r\n')
@@ -25,19 +26,28 @@ describe('buildCalendar', () => {
     expect(ics).toContain('TRIGGER:-PT15H\r\n')
   })
 
+  it('substitui o evento antigo quando adicionado de novo', () => {
+    const first = buildCalendar(group, link, 'pt', now)
+    const later = buildCalendar({ ...group, event_date: '2026-12-30' }, link, 'pt', new Date('2026-11-25T12:00:00Z'))
+    const sequence = (ics: string) => Number(ics.match(/SEQUENCE:(\d+)/)?.[1])
+    expect(later).toContain('UID:k7m2qx9a@entramigos.com.br')
+    expect(sequence(later)).toBeGreaterThan(sequence(first))
+  })
+
   it('escapa texto e inclui valor e observações', () => {
-    const ics = unfold(buildCalendar(group, 'pt', now))
+    const ics = unfold(buildCalendar(group, link, 'pt', now))
     expect(ics).toContain('SUMMARY:Amigo secreto: Família\\, Natal\\; 2026 🎁\r\n')
     expect(ics).toContain('Presente de até R$\u00a0150\\n\\nNa casa da vó\\nLevar sobremesa\\n\\n')
   })
 
-  it('não inclui o nome de quem a pessoa tirou nem o link pessoal', () => {
-    const ics = buildCalendar(group, 'pt', now)
-    expect(ics).not.toContain('/participant/')
+  it('inclui o link pessoal na descrição e no campo de URL', () => {
+    const ics = unfold(buildCalendar(group, link, 'pt', now))
+    expect(ics).toContain(`URL:${link}\r\n`)
+    expect(ics).toContain(`lista de desejos:\\n${link}`)
   })
 
   it('quebra linhas longas em até 75 bytes', () => {
-    const ics = buildCalendar({ ...group, notes: 'á'.repeat(200) }, 'en', now)
+    const ics = buildCalendar({ ...group, notes: 'á'.repeat(200) }, link, 'en', now)
     const encoder = new TextEncoder()
     for (const line of ics.split('\r\n')) expect(encoder.encode(line).length).toBeLessThanOrEqual(75)
     expect(unfold(ics)).toContain('á'.repeat(200))
@@ -45,6 +55,6 @@ describe('buildCalendar', () => {
   })
 
   it('termina com CRLF', () => {
-    expect(buildCalendar(group, 'pt', now).endsWith('END:VCALENDAR\r\n')).toBe(true)
+    expect(buildCalendar(group, link, 'pt', now).endsWith('END:VCALENDAR\r\n')).toBe(true)
   })
 })
