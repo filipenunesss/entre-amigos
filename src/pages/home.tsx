@@ -199,7 +199,10 @@ export function HomePage() {
         </Card>
       )}
 
-      <section aria-label={t.howItWorks} className="rounded-card bg-bg-secondary px-6 py-8 sm:px-10 sm:py-10">
+      <section aria-labelledby="how-it-works" className="rounded-card bg-bg-secondary px-6 py-8 sm:px-10 sm:py-10">
+        <h2 id="how-it-works" className="sr-only">
+          {t.howItWorks}
+        </h2>
         <ol className="grid gap-7 sm:grid-cols-3 sm:gap-8">
           {t.steps.map(({ word, text }, index) => (
             <li key={word}>

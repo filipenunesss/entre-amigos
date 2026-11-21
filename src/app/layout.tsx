@@ -18,7 +18,7 @@ export function Layout() {
   return (
     <FeedbackProvider>
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg pt-[env(safe-area-inset-top)]">
           <div className="relative flex h-14 items-center justify-center px-5">
             <Link
               to="/"

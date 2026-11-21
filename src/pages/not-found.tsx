@@ -15,5 +15,10 @@ const copy = defineCopy({
 
 export function NotFoundPage() {
   const t = useCopy(copy)
-  return <ErrorState title={t.title} message={t.message} />
+  return (
+    <>
+      <meta name="robots" content="noindex" />
+      <ErrorState title={t.title} message={t.message} />
+    </>
+  )
 }
