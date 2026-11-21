@@ -10,6 +10,8 @@ Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br]
 - Restrições de sorteio (pessoas que não podem se tirar)
 - Sorteio no servidor, com resultado visível apenas para cada participante
 - Acompanhamento de quem já viu o resultado
+- Prévia do convite com nome do grupo, organizador, data e valor ao compartilhar o link
+- Evento da troca para adicionar à agenda (`.ics`), com lembrete na véspera
 - Tema claro e escuro
 
 ## Stack
@@ -36,6 +38,8 @@ Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br]
 | `/invite/:code` | Convite para entrar no grupo |
 | `/organizer/:token` | Painel do organizador |
 | `/participant/:token` | Página do participante |
+| `/api/invite` | Prévia do convite para robôs de link (WhatsApp, Telegram etc.), via rewrite em `/invite/:code` |
+| `/api/calendar` | Arquivo `.ics` da troca para o participante |
 
 ## Desenvolvimento
 
@@ -62,6 +66,19 @@ Scripts:
 | `pnpm build` | Verificação de tipos e build de produção |
 | `pnpm lint` | Lint com Oxlint |
 | `pnpm typecheck` | Verificação de tipos |
+| `pnpm test` | Testes unitários (Vitest) |
+| `pnpm e2e` | Testes de ponta a ponta (Playwright) |
+
+## Testes
+
+Os testes de ponta a ponta usam o Supabase definido no `.env`, criam grupos com o prefixo `Teste E2E` e os excluem ao final. Eles cobrem o fluxo principal na interface (criar grupo, entrar pelo convite, sortear, ver o resultado e recuperar com PIN) e as regras do sorteio no banco (ninguém tira a si mesmo, restrições respeitadas, resultado fixo depois de visto e bloqueio para desfazer). Como os gatilhos de estatística continuam ativos, cada execução também entra nos números do painel geral; o ideal é rodar contra um Supabase local ou de testes.
+
+```bash
+pnpm exec playwright install chromium
+pnpm e2e
+```
+
+Para testar um deploy já publicado, defina `E2E_BASE_URL`.
 
 ## Retenção de dados
 

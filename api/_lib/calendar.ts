@@ -1,0 +1,100 @@
+import { formatBudget, siteUrl } from './invite.js'
+
+export interface CalendarGroup {
+  name: string
+  event_date: string
+  budget_cents: number | null
+  notes: string | null
+  invite_code: string
+}
+
+export type CalendarLang = 'pt' | 'en'
+
+function escapeText(value: string) {
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+}
+
+function fold(line: string) {
+  const encoder = new TextEncoder()
+  const parts: string[] = []
+  let current = ''
+  let size = 0
+  for (const char of line) {
+    const bytes = encoder.encode(char).length
+    if (size + bytes > (parts.length === 0 ? 75 : 74)) {
+      parts.push(current)
+      current = ''
+      size = 0
+    }
+    current += char
+    size += bytes
+  }
+  parts.push(current)
+  return parts.join('\r\n ')
+}
+
+function compactDate(isoDate: string) {
+  return isoDate.replace(/-/g, '')
+}
+
+function nextDay(isoDate: string) {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
+function timestamp(now: Date) {
+  return now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+}
+
+const text = {
+  pt: {
+    summary: (name: string) => `Amigo secreto: ${name}`,
+    budget: (value: string) => `Presente de até ${value}`,
+    footer: 'Abra seu link pessoal no Entramigos para ver quem você tirou e a lista de desejos.',
+    reminder: (name: string) => `Amanhã é a troca do amigo secreto ${name}`,
+  },
+  en: {
+    summary: (name: string) => `Secret santa: ${name}`,
+    budget: (value: string) => `Gift up to ${value}`,
+    footer: 'Open your personal link on Entramigos to see who you drew and their wishlist.',
+    reminder: (name: string) => `Tomorrow is the gift exchange for ${name}`,
+  },
+}
+
+export function buildCalendar(group: CalendarGroup, lang: CalendarLang, now = new Date()) {
+  const t = text[lang]
+  const description = [
+    group.budget_cents !== null && t.budget(formatBudget(group.budget_cents)),
+    group.notes,
+    t.footer,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Entramigos//Amigo secreto//PT',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${group.invite_code.toLowerCase()}@entramigos.com.br`,
+    `DTSTAMP:${timestamp(now)}`,
+    `DTSTART;VALUE=DATE:${compactDate(group.event_date)}`,
+    `DTEND;VALUE=DATE:${compactDate(nextDay(group.event_date))}`,
+    `SUMMARY:${escapeText(`${t.summary(group.name)} 🎁`)}`,
+    `DESCRIPTION:${escapeText(description)}`,
+    `URL:${siteUrl}`,
+    'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'TRIGGER:-PT15H',
+    `DESCRIPTION:${escapeText(t.reminder(group.name))}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+
+  return `${lines.map(fold).join('\r\n')}\r\n`
+}

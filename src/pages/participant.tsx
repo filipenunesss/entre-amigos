@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CloudOff, Eye, EyeOff, Gift, Hourglass, ImageDown, KeyRound, LoaderCircle, Settings, UserPlus } from 'lucide-react'
+import { CalendarPlus, Check, CloudOff, Eye, EyeOff, Gift, Hourglass, ImageDown, KeyRound, LoaderCircle, Settings, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Textarea } from '@/components/ui/field'
@@ -76,6 +76,7 @@ const copy = defineCopy({
     wishlistPlaceholder: 'Exemplo:\n• Livro de ficção científica\n• Camiseta tamanho M, cores escuras\n• Nada de chocolate',
     wishlistHint: 'Dica: tamanhos, cores e o que você não gosta ajudam muito.',
     openAdminPanel: 'Abrir painel do organizador',
+    addToCalendar: 'Adicionar à agenda',
   },
   en: {
     pin: {
@@ -131,6 +132,7 @@ const copy = defineCopy({
     wishlistPlaceholder: 'Example:\n• A sci-fi book\n• T-shirt, size M, dark colors\n• No chocolate, please',
     wishlistHint: "Tip: sizes, colors and things you don't like help a lot.",
     openAdminPanel: 'Open organizer panel',
+    addToCalendar: 'Add to calendar',
   },
 })
 
@@ -179,7 +181,20 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         <div className="mt-4">
           <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} notes={group.notes} />
         </div>
-        {me.is_organizer && <OpenAdminPanel token={token} groupName={group.name} inviteCode={group.invite_code} />}
+        {(me.is_organizer || group.event_date) && (
+          <div className="mt-4 flex flex-wrap items-start gap-2">
+            {group.event_date && (
+              <a
+                href={`/api/calendar?token=${token}&lang=${locale}`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-subhead font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97]"
+              >
+                <CalendarPlus className="size-4" aria-hidden />
+                {t.addToCalendar}
+              </a>
+            )}
+            {me.is_organizer && <OpenAdminPanel token={token} groupName={group.name} inviteCode={group.invite_code} />}
+          </div>
+        )}
       </section>
 
       {justJoined && (
@@ -603,7 +618,7 @@ function OpenAdminPanel({ token, groupName, inviteCode }: { token: string; group
   }
 
   return (
-    <div className="mt-4 flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2">
       <button
         type="button"
         onClick={open}

@@ -19,6 +19,17 @@
   ],
   "rewrites": [
     {
+      "source": "/invite/:code",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest|redditbot|Iframely|Embedly|vkShare|Viber|Snapchat).*"
+        }
+      ],
+      "destination": "/api/invite?code=:code"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
