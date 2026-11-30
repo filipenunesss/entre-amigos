@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, Hourglass, LoaderCircle, Search, Trash2, Users } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,8 @@ const sorts: { value: GroupSort; label: string }[] = [
   { value: 'expiring', label: 'Apagam primeiro' },
 ]
 
+type GroupsResult = { key: string; groups: AdminGroup[]; total: number; error: boolean }
+
 function csvCell(value: string | number | null) {
   const text = value === null ? '' : String(value)
   return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
@@ -35,7 +37,8 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<GroupFilter>('all')
   const [sort, setSort] = useState<GroupSort>('recent')
-  const [result, setResult] = useState<{ key: string; groups: AdminGroup[]; total: number; error: boolean } | null>(null)
+  const [result, setResult] = useState<GroupsResult | null>(null)
+  const cache = useRef(new Map<string, GroupsResult>())
   const [loadingMore, setLoadingMore] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -47,26 +50,38 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   }, [search])
 
   const key = `${filter}:${sort}:${query}`
-  const loading = result?.key !== key
-  const groups = loading ? [] : result.groups
-  const total = loading ? 0 : result.total
+  const loading = result === null
+  const searching = !loading && (result.key !== key || search.trim() !== query)
+  const groups = result?.groups ?? []
+  const total = result?.total ?? 0
+
+  function store(next: GroupsResult) {
+    if (!next.error) cache.current.set(next.key, next)
+    setResult(next)
+  }
 
   useEffect(() => {
     let active = true
+    const cached = cache.current.get(key)
+    if (cached) setResult(cached)
     listGroups(query, filter, sort, 0).then(
-      (page) => active && setResult({ key, groups: page.groups, total: page.total, error: false }),
-      () => active && setResult({ key, groups: [], total: 0, error: true }),
+      (page) => active && store({ key, groups: page.groups, total: page.total, error: false }),
+      () => {
+        if (!active) return
+        if (cached) return toast('Não foi possível atualizar os grupos.')
+        store({ key, groups: [], total: 0, error: true })
+      },
     )
     return () => {
       active = false
     }
-  }, [key, query, filter, sort])
+  }, [key, query, filter, sort, toast])
 
   async function loadMore() {
     setLoadingMore(true)
     try {
       const page = await listGroups(query, filter, sort, groups.length)
-      setResult((current) => current && { ...current, groups: [...current.groups, ...page.groups], total: page.total })
+      if (result?.key === key) store({ ...result, groups: [...result.groups, ...page.groups], total: page.total })
     } catch {
       toast('Não foi possível carregar mais grupos.')
     } finally {
@@ -121,6 +136,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     setDeleting(group.id)
     try {
       await deleteGroup(group.id)
+      cache.current.clear()
       setResult((current) => current && { ...current, groups: current.groups.filter((item) => item.id !== group.id), total: current.total - 1 })
       toast('Grupo excluído')
       onChange()
@@ -143,7 +159,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   return (
     <Card
       title="Grupos"
-      description="Nome, código e números de cada grupo. Nomes de participantes, listas e resultados não aparecem aqui."
+      description="Nome, código, organizador e participantes de cada grupo. Listas de desejos e resultados do sorteio não aparecem aqui."
       action={
         <button
           type="button"
@@ -159,12 +175,16 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
       <div className="flex flex-col gap-3">
         <label className="relative">
           <span className="sr-only">Buscar por grupo, organizador ou código</span>
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label-tertiary" aria-hidden />
+          {searching ? (
+            <LoaderCircle className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 animate-spin text-accent" aria-hidden />
+          ) : (
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label-tertiary" aria-hidden />
+          )}
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por grupo, organizador ou código"
+            placeholder="Grupo ou organizador"
             className="w-full rounded-field border border-transparent bg-field py-3 pr-4 pl-11 text-body shadow-soft placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
           />
         </label>
@@ -188,39 +208,52 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
         </div>
       </div>
 
-      <div className="mt-5" aria-live="polite">
+      <div className="mt-5" aria-busy={loading || searching}>
         {loading ? (
           <div className="flex justify-center py-10">
             <LoaderCircle className="size-6 animate-spin text-label-tertiary" aria-hidden />
           </div>
-        ) : result.error ? (
-          <p className="py-8 text-center text-subhead text-label-secondary">Não foi possível carregar os grupos.</p>
-        ) : groups.length === 0 ? (
-          <p className="py-8 text-center text-subhead text-label-secondary">Nenhum grupo encontrado.</p>
         ) : (
           <>
-            <p className="mb-2 px-1 text-footnote text-label-tertiary">
-              {number.format(total)} {total === 1 ? 'grupo' : 'grupos'}
+            <p className="mb-2 flex min-h-5 items-center gap-1.5 px-1 text-footnote text-label-tertiary" aria-live="polite">
+              {searching ? (
+                <>
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+                  Buscando…
+                </>
+              ) : result.error ? (
+                'Não foi possível carregar os grupos.'
+              ) : (
+                `${number.format(total)} ${total === 1 ? 'grupo' : 'grupos'}`
+              )}
             </p>
-            <ul className="overflow-hidden rounded-field bg-field shadow-soft">
-              {groups.map((group) => (
-                <GroupRow
-                  key={group.id}
-                  group={group}
-                  open={expanded === group.id}
-                  deleting={deleting === group.id}
-                  onToggle={() => setExpanded((current) => (current === group.id ? null : group.id))}
-                  onCopyCode={() => void copy(group.invite_code, 'Código copiado')}
-                  onCopyLink={() => void copy(links.invite(group.invite_code), 'Link do convite copiado')}
-                  onDelete={() => void handleDelete(group)}
-                />
-              ))}
-            </ul>
-            {groups.length < total && (
-              <Button variant="ghost" block onClick={() => void loadMore()} loading={loadingMore} className="mt-3">
-                Carregar mais {Math.min(GROUPS_PAGE, total - groups.length)}
-              </Button>
-            )}
+            <div className={`transition-opacity duration-200 ease-standard ${searching ? 'pointer-events-none opacity-50' : ''}`}>
+              {groups.length === 0 ? (
+                !result.error && (
+                  <p className="rounded-field bg-field py-8 text-center text-subhead text-label-secondary shadow-soft">Nenhum grupo encontrado.</p>
+                )
+              ) : (
+                <ul className="overflow-hidden rounded-field bg-field shadow-soft">
+                  {groups.map((group) => (
+                    <GroupRow
+                      key={group.id}
+                      group={group}
+                      open={expanded === group.id}
+                      deleting={deleting === group.id}
+                      onToggle={() => setExpanded((current) => (current === group.id ? null : group.id))}
+                      onCopyCode={() => void copy(group.invite_code, 'Código copiado')}
+                      onCopyLink={() => void copy(links.invite(group.invite_code), 'Link do convite copiado')}
+                      onDelete={() => void handleDelete(group)}
+                    />
+                  ))}
+                </ul>
+              )}
+              {groups.length < total && (
+                <Button variant="ghost" block onClick={() => void loadMore()} loading={loadingMore} className="mt-3">
+                  Carregar mais {Math.min(GROUPS_PAGE, total - groups.length)}
+                </Button>
+              )}
+            </div>
           </>
         )}
       </div>

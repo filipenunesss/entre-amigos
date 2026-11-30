@@ -9,8 +9,8 @@ type Role = 'all' | DeviceStat['role']
 
 const roles: { value: Role; label: string }[] = [
   { value: 'all', label: 'Todos' },
-  { value: 'organizer', label: 'Organizadores' },
-  { value: 'participant', label: 'Participantes' },
+  { value: 'organizer', label: 'Organizador' },
+  { value: 'participant', label: 'Participante' },
 ]
 
 const kinds: { key: DeviceStat['device']; label: string; icon: LucideIcon; tone: Tone }[] = [
