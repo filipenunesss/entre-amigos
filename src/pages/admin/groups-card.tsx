@@ -78,9 +78,11 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     setExporting(true)
     try {
       const all = await listAllGroups(query, filter, sort)
-      const header = ['Nome', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Apagado em']
+      const header = ['Nome', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Apagado em']
       const rows = all.map((group) => [
         group.name,
+        group.organizer,
+        group.participant_names.join(', '),
         group.invite_code,
         group.status === 'drawn' ? 'Sorteado' : 'Aguardando sorteio',
         group.created_at.slice(0, 10),
@@ -156,13 +158,13 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     >
       <div className="flex flex-col gap-3">
         <label className="relative">
-          <span className="sr-only">Buscar por nome ou código</span>
+          <span className="sr-only">Buscar por grupo, organizador ou código</span>
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-label-tertiary" aria-hidden />
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nome ou código"
+            placeholder="Buscar por grupo, organizador ou código"
             className="w-full rounded-field border border-transparent bg-field py-3 pr-4 pl-11 text-body shadow-soft placeholder:text-placeholder focus:border-accent focus:ring-4 focus:ring-accent-soft focus:outline-none"
           />
         </label>
@@ -246,6 +248,7 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
     formatDay(iso, iso.slice(0, 4) === todayBr().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 
   const details: { label: string; value: string; hint?: string }[] = [
+    { label: 'Organizador', value: group.organizer ?? '—' },
     { label: 'Criado', value: fullDate(group.created_at.slice(0, 10)) },
     { label: 'Sorteado', value: group.drawn_at ? fullDate(group.drawn_at.slice(0, 10)) : '—' },
     { label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined },
@@ -269,6 +272,7 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
         <span className="min-w-0 flex-1">
           <span className="block truncate text-headline font-semibold">{group.name}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-footnote text-label-secondary">
+            {group.organizer && <span className="max-w-40 truncate">por {group.organizer}</span>}
             <span className="font-mono tracking-wide">{group.invite_code}</span>
             <span className="inline-flex items-center gap-1">
               <Users className="size-3.5" aria-hidden />
@@ -302,6 +306,19 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
               </div>
             ))}
           </dl>
+          {group.participant_names.length > 0 && (
+            <div className="mt-3 rounded-field bg-bg-secondary p-4">
+              <p className="text-footnote text-label-secondary">Participantes</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {group.participant_names.map((name, index) => (
+                  <li key={`${name}-${index}`} className="max-w-full truncate rounded-full bg-fill px-2.5 py-1 text-footnote font-medium">
+                    {name}
+                    {index === 0 && group.organizer === name && <span className="font-normal text-label-secondary"> · organizador</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={onCopyCode} className={`${chip} bg-accent-soft text-accent hover:bg-accent/15`}>
               <Copy className="size-4" aria-hidden />

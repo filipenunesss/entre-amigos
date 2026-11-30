@@ -90,7 +90,7 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
         <UpcomingCard groups={stats.upcoming} />
       </div>
 
-      <Card title="Mais números" description="Cada grupo é apagado 90 dias depois da troca. Os totais desde o início continuam contando.">
+      <Card title="Mais números" description="Sorteados são apagados 45 dias depois da troca e os não sorteados, 30 dias depois. Os totais desde o início continuam contando.">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
             { label: 'Participantes desde o início', value: number.format(stats.totals.participants_joined) },

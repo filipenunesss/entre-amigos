@@ -121,6 +121,8 @@ const adminGroup = z.object({
   wishlists: z.number(),
   revealed: z.number(),
   pins: z.number().default(0),
+  organizer: z.string().nullable().default(null),
+  participant_names: z.array(z.string()).default([]),
 })
 
 const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })
