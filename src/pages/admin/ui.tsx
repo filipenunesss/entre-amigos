@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { tones, type Tone } from './utils'
+import { number, tones, type Tone } from './utils'
 
 export function IconTile({ icon: Icon, tone, size = 'md' }: { icon: LucideIcon; tone: Tone; size?: 'sm' | 'md' }) {
   return (
@@ -51,5 +51,30 @@ export function Segmented({ label, options, value, onChange, stretch = false }: 
         )
       })}
     </div>
+  )
+}
+
+export function ProgressRow({ icon, tone, label, value, total }: { icon: LucideIcon; tone: Tone; label: string; value: number; total: number }) {
+  const ratio = total ? value / total : 0
+  return (
+    <li className="relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[3.75rem] not-first:before:h-px not-first:before:bg-separator/60">
+      <div className="flex items-center gap-3">
+        <IconTile icon={icon} tone={tone} size="sm" />
+        <span className="min-w-0 flex-1 text-subhead font-medium">{label}</span>
+        <span className="shrink-0 text-subhead text-label-secondary tabular-nums">
+          <span className="font-semibold text-label">{number.format(value)}</span> de {number.format(total)}
+        </span>
+      </div>
+      <div
+        className="ml-10 h-1.5 overflow-hidden rounded-full bg-fill-strong"
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={total}
+      >
+        <div className={`h-full rounded-full bg-gradient-to-r ${tones[tone].bar}`} style={{ width: `${ratio * 100}%` }} />
+      </div>
+    </li>
   )
 }

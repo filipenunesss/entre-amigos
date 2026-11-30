@@ -39,6 +39,13 @@ const upcoming = z.object({
   revealed: z.number(),
 })
 
+const device = z.object({
+  role: z.enum(['organizer', 'participant']),
+  device: z.enum(['mobile', 'tablet', 'desktop', 'unknown']),
+  os: z.string(),
+  total: z.number(),
+})
+
 const stats = z.object({
   totals: sums.extend({ since: z.string().nullable() }),
   previous: sums,
@@ -59,10 +66,12 @@ const stats = z.object({
   upcoming: z.array(upcoming),
   cleanup: z.object({ last_run: z.string().nullable(), last_status: z.string().nullable() }),
   days: z.array(day),
+  devices: z.array(device).default([]),
 })
 
 export type AdminStats = z.infer<typeof stats>
 export type DayStats = z.infer<typeof day>
+export type DeviceStat = z.infer<typeof device>
 export type UpcomingGroup = z.infer<typeof upcoming>
 export type Metric = Exclude<keyof DayStats, 'day'>
 

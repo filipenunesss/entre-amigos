@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { CalendarCheck, CalendarClock, Eye, Gift, Hourglass, KeyRound, Shuffle, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarClock, Eye, Gift, Hourglass, KeyRound, Shuffle, Sparkles, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
 import { runCleanup, type AdminStats, type Metric, type UpcomingGroup } from '@/lib/admin'
 import { formatBudget } from '@/lib/format'
 import { BarChart } from './bar-chart'
-import { IconTile, Segmented } from './ui'
-import { number, decimal, formatDay, tones, type Tone, metrics, relativeDays, formatDateTime } from './utils'
+import { DevicesCard } from './devices-card'
+import { IconTile, ProgressRow, Segmented } from './ui'
+import { number, decimal, formatDay, type Tone, metrics, relativeDays, formatDateTime } from './utils'
 
 export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number; onCleanup: () => void }) {
   const [metric, setMetric] = useState<Metric>('groups_created')
@@ -90,6 +91,8 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
         <UpcomingCard groups={stats.upcoming} />
       </div>
 
+      <DevicesCard devices={stats.devices} days={days} />
+
       <Card title="Mais números" description="Sorteados são apagados 45 dias depois da troca e os não sorteados, 30 dias depois. Os totais desde o início continuam contando.">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
@@ -115,31 +118,6 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
 
       <MaintenanceCard cleanup={stats.cleanup} expiring={active.expiring} onDone={onCleanup} />
     </>
-  )
-}
-
-function ProgressRow({ icon, tone, label, value, total }: { icon: LucideIcon; tone: Tone; label: string; value: number; total: number }) {
-  const ratio = total ? value / total : 0
-  return (
-    <li className="relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[3.75rem] not-first:before:h-px not-first:before:bg-separator/60">
-      <div className="flex items-center gap-3">
-        <IconTile icon={icon} tone={tone} size="sm" />
-        <span className="min-w-0 flex-1 text-subhead font-medium">{label}</span>
-        <span className="shrink-0 text-subhead text-label-secondary tabular-nums">
-          <span className="font-semibold text-label">{number.format(value)}</span> de {number.format(total)}
-        </span>
-      </div>
-      <div
-        className="ml-10 h-1.5 overflow-hidden rounded-full bg-fill-strong"
-        role="progressbar"
-        aria-label={label}
-        aria-valuenow={value}
-        aria-valuemin={0}
-        aria-valuemax={total}
-      >
-        <div className={`h-full rounded-full bg-gradient-to-r ${tones[tone].bar}`} style={{ width: `${ratio * 100}%` }} />
-      </div>
-    </li>
   )
 }
 
