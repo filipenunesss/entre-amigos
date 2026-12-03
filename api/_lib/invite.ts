@@ -7,6 +7,7 @@ export interface InviteCard {
   status: 'open' | 'drawn'
   organizer_name: string | null
   participant_count: number
+  game?: 'secret' | 'colors'
 }
 
 export const siteUrl = 'https://www.entramigos.com.br'
@@ -54,16 +55,19 @@ export function inviteMeta(card: InviteCard) {
     ? `${card.organizer_name} te convidou para ${card.name} 🎁`
     : `Convite para ${card.name} 🎁`
 
+  const colors = card.game === 'colors'
   const details = [
     card.event_date && `Troca em ${formatShortDate(card.event_date)}`,
-    card.budget_cents !== null && `até ${formatBudget(card.budget_cents)}`,
+    card.budget_cents !== null && `até ${formatBudget(card.budget_cents)}${colors ? ' por presente' : ''}`,
     `${card.participant_count} ${card.participant_count === 1 ? 'pessoa' : 'pessoas'} no grupo`,
   ].filter(Boolean)
 
   const call =
     card.status === 'drawn'
       ? 'O sorteio já foi feito.'
-      : 'Entre pelo link e escreva sua lista de desejos.'
+      : colors
+        ? 'Entre pelo link para participar do amigo das cores.'
+        : 'Entre pelo link e escreva sua lista de desejos.'
 
   return { title, description: `${details.join(' · ')}. ${call}` }
 }

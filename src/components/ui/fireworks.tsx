@@ -51,11 +51,16 @@ const shows: { delay: number; x: number; y: number; kind: Kind; hue: number }[] 
 
 interface FireworksProps {
   trigger: number
+  hue?: number | null
 }
 
-export function Fireworks({ trigger }: FireworksProps) {
+export function Fireworks({ trigger, hue = null }: FireworksProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [active, setActive] = useState(false)
+  const hueRef = useRef(hue)
+  useEffect(() => {
+    hueRef.current = hue
+  }, [hue])
 
   const [launched, setLaunched] = useState(trigger)
 
@@ -173,7 +178,7 @@ export function Fireworks({ trigger }: FireworksProps) {
           vy: -Math.sqrt(2 * 0.28 * travel) * 1.02,
           targetY,
           kind: show.kind,
-          hue: show.hue,
+          hue: hueRef.current === null || show.kind === 'willow' ? show.hue : hueRef.current + (Math.random() * 24 - 12),
         })
       }, show.delay),
     )

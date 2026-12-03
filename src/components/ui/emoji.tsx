@@ -1,6 +1,7 @@
 const codes = {
   shush: '1f92b',
   gift: '1f381',
+  palette: '1f3a8',
 } as const
 
 export type EmojiName = keyof typeof codes

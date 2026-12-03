@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   return new Response(buildCalendar({ ...view.group, event_date }, `${siteUrl}/participant/${token.toLowerCase()}`, lang), {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'inline; filename="amigo-secreto.ics"',
+      'Content-Disposition': `inline; filename="${view.group.game === 'colors' ? 'amigo-das-cores' : 'amigo-secreto'}.ics"`,
       'Cache-Control': 'no-store',
       'X-Robots-Tag': 'noindex',
     },

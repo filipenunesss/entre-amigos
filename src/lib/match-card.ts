@@ -1,6 +1,7 @@
 import { encode } from 'uqr'
 import { defineCopy, type Locale } from '@/i18n/locale'
 import { formatBudget, formatShortDate } from '@/lib/format'
+import { isLight, mix } from '@/lib/colors'
 
 export interface MatchCardData {
   locale: Locale
@@ -13,6 +14,52 @@ export interface MatchCardData {
   inviteCode: string
   link: string
 }
+
+export interface ColorCardData {
+  kind: 'colors'
+  locale: Locale
+  groupName: string
+  color: { name: string; hex: string }
+  team: { name: string; colorName: string; hex: string; me: boolean }[]
+  teamHidden: boolean
+  budgetCents: number | null
+  eventDate: string | null
+  inviteCode: string
+  link: string
+}
+
+export type CardData = MatchCardData | ColorCardData
+
+const colorsCopy = defineCopy({
+  pt: {
+    kicker: 'Amigo das cores',
+    yourColor: 'Sua cor é',
+    gifts: (n: number) => `${n} ${n === 1 ? 'presente' : 'presentes'} nessa cor, um para cada colega`,
+    budget: (each: string, total: string) => `Até ${each} cada · ${total} no total`,
+    exchange: (date: string) => `Troca em ${date}`,
+    team: 'Cores da turma',
+    you: 'Você',
+    hidden: 'Oculta',
+    linkText: 'Escaneie para voltar à sua página e ver as cores da turma.',
+    taglineStart: 'Cada um com ',
+    taglineEnd: 'a sua cor.',
+  },
+  en: {
+    kicker: 'Color exchange',
+    yourColor: 'Your color is',
+    gifts: (n: number) => `${n} ${n === 1 ? 'gift' : 'gifts'} in this color, one for each person`,
+    budget: (each: string, total: string) => `Up to ${each} each · ${total} in total`,
+    exchange: (date: string) => `Exchange on ${date}`,
+    team: "Everyone's colors",
+    you: 'You',
+    hidden: 'Hidden',
+    linkText: "Scan to get back to your page and see everyone's colors.",
+    taglineStart: 'Everyone gets ',
+    taglineEnd: 'their own color.',
+  },
+})
+
+const rainbow = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#0a84ff', '#9b51e0']
 
 const copy = defineCopy({
   pt: {
@@ -201,8 +248,7 @@ function drawGiftIcon(ctx: Ctx, cx: number, cy: number, size: number) {
   ctx.restore()
 }
 
-function drawHeader(ctx: Ctx, data: MatchCardData) {
-  const t = copy[data.locale]
+function drawHeader(ctx: Ctx, data: { groupName: string }, kicker: string) {
   drawLogo(ctx, 90, 80, 96)
   ctx.textBaseline = 'middle'
   font(ctx, 700, 50)
@@ -216,7 +262,7 @@ function drawHeader(ctx: Ctx, data: MatchCardData) {
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
   font(ctx, 700, 26)
-  drawTracked(ctx, t.kicker.toUpperCase(), 92, 258, 5)
+  drawTracked(ctx, kicker.toUpperCase(), 92, 258, 5)
 
   ctx.fillStyle = '#ffffff'
   font(ctx, 800, 64)
@@ -416,6 +462,14 @@ function drawFrontCard(data: MatchCardData) {
   font(ctx, 500, 30)
   wishLines.forEach((line, index) => ctx.fillText(line, left + boxPad, boxTop + boxPad + 50 + 30 + index * lineHeight))
 
+  drawStub(ctx, data, t.linkText)
+
+  return canvas
+}
+
+function drawStub(ctx: Ctx, data: { locale: Locale; link: string; inviteCode: string }, linkText: string) {
+  const t = copy[data.locale]
+  const left = CARD.x + CARD.pad
   ctx.save()
   ctx.globalCompositeOperation = 'destination-out'
   for (const x of [CARD.x, CARD.x + CARD.w]) {
@@ -445,7 +499,7 @@ function drawFrontCard(data: MatchCardData) {
   drawTracked(ctx, t.linkTitle.toUpperCase(), textX, qrY + 26, 4)
   ctx.fillStyle = color.secondary
   font(ctx, 500, 26)
-  clamp(ctx, wrap(ctx, t.linkText, textMax), 2, textMax).forEach((line, index) =>
+  clamp(ctx, wrap(ctx, linkText, textMax), 2, textMax).forEach((line, index) =>
     ctx.fillText(line, textX, qrY + 68 + index * 36),
   )
 
@@ -475,7 +529,6 @@ function drawFrontCard(data: MatchCardData) {
     ctx.fillText(line, textX, pillY + 84 + index * 30),
   )
 
-  return canvas
 }
 
 function drawSticker(ctx: Ctx) {
@@ -495,8 +548,7 @@ function drawSticker(ctx: Ctx) {
   ctx.restore()
 }
 
-function drawTagline(ctx: Ctx, locale: Locale) {
-  const t = copy[locale]
+function drawTagline(ctx: Ctx, t: { taglineStart: string; taglineEnd: string }, stops: readonly string[] = gradients.warm) {
   font(ctx, 800, 46)
   const startWidth = ctx.measureText(t.taglineStart).width
   const endWidth = ctx.measureText(t.taglineEnd).width
@@ -504,7 +556,7 @@ function drawTagline(ctx: Ctx, locale: Locale) {
   const y = 1852
   ctx.fillStyle = '#ffffff'
   ctx.fillText(t.taglineStart, x, y)
-  ctx.fillStyle = linear(ctx, x + startWidth, 0, x + startWidth + endWidth, 0, gradients.warm)
+  ctx.fillStyle = linear(ctx, x + startWidth, 0, x + startWidth + endWidth, 0, stops)
   ctx.fillText(t.taglineEnd, x + startWidth, y)
 }
 
@@ -525,7 +577,7 @@ export async function renderMatchCard(data: MatchCardData) {
   if (!ctx) throw new Error('Canvas indisponível')
 
   drawBackground(ctx)
-  drawHeader(ctx, data)
+  drawHeader(ctx, data, copy[data.locale].kicker)
   drawBackCard(ctx, -7, -34, 10, gradients.blue)
   drawBackCard(ctx, 6, 34, -14, gradients.pink)
 
@@ -537,9 +589,242 @@ export async function renderMatchCard(data: MatchCardData) {
   ctx.restore()
 
   drawSticker(ctx)
-  drawTagline(ctx, data.locale)
+  drawTagline(ctx, copy[data.locale])
 
   return canvas.toDataURL('image/png')
+}
+
+function drawGift(ctx: Ctx, hex: string, cx: number, top: number, size: number) {
+  const light = isLight(hex)
+  const ribbon = light ? mix(hex, '#000000', 0.28) : '#ffffff'
+  const scale = size / 40
+  ctx.save()
+  ctx.translate(cx - size / 2, top)
+  ctx.scale(scale, scale)
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = ribbon
+  ctx.lineWidth = 2.4
+  ctx.stroke(new Path2D('M20 11c-2.6-5.2-9.4-6.4-9.4-2.2 0 3 4.8 3.2 9.4 2.2Z'))
+  ctx.stroke(new Path2D('M20 11c2.6-5.2 9.4-6.4 9.4-2.2 0 3-4.8 3.2-9.4 2.2Z'))
+  ctx.fillStyle = hex
+  ctx.beginPath()
+  ctx.roundRect(7, 18, 26, 18, 3)
+  ctx.fill()
+  if (light) {
+    ctx.strokeStyle = mix(hex, '#000000', 0.18)
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+  ctx.fillStyle = mix(hex, '#000000', 0.12)
+  ctx.globalAlpha = 0.5
+  ctx.fillRect(7, 18, 26, 4)
+  ctx.globalAlpha = 1
+  ctx.fillStyle = mix(hex, '#ffffff', 0.18)
+  ctx.beginPath()
+  ctx.roundRect(5, 11, 30, 8, 2.5)
+  ctx.fill()
+  if (light) {
+    ctx.strokeStyle = mix(hex, '#000000', 0.18)
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+  ctx.globalAlpha = light ? 0.75 : 0.95
+  ctx.fillStyle = ribbon
+  ctx.fillRect(17.5, 11, 5, 25)
+  ctx.restore()
+}
+
+function fitColorName(ctx: Ctx, name: string, maxWidth: number) {
+  for (let size = 116; size >= 64; size -= 4) {
+    font(ctx, 800, size)
+    const lines = wrap(ctx, name, maxWidth)
+    if (lines.length === 1 || (lines.length === 2 && size <= 88)) return { size, lines }
+  }
+  font(ctx, 800, 64)
+  return { size: 64, lines: clamp(ctx, wrap(ctx, name, maxWidth), 2, maxWidth) }
+}
+
+function drawColorFront(data: ColorCardData) {
+  const t = colorsCopy[data.locale]
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas indisponível')
+
+  const hex = data.color.hex
+  const light = isLight(hex)
+  const ink = light ? '#1c1c1e' : '#ffffff'
+  const soft = light ? 'rgba(28, 28, 30, 0.72)' : 'rgba(255, 255, 255, 0.85)'
+  const tint = (alpha: number) => (light ? `rgba(0, 0, 0, ${alpha * 0.55})` : `rgba(255, 255, 255, ${alpha})`)
+  const inner = CARD.w - CARD.pad * 2
+  const center = CARD.x + CARD.w / 2
+
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.roundRect(CARD.x, CARD.y, CARD.w, CARD.h, CARD.r)
+  ctx.fill()
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(CARD.x, CARD.y, CARD.w, PERFORATION - CARD.y, [CARD.r, CARD.r, 0, 0])
+  ctx.clip()
+  ctx.fillStyle = linear(ctx, CARD.x, CARD.y, CARD.x + CARD.w * 0.6, PERFORATION, [mix(hex, '#ffffff', 0.12), hex, mix(hex, '#000000', light ? 0.12 : 0.22)])
+  ctx.fillRect(CARD.x, CARD.y, CARD.w, PERFORATION - CARD.y)
+  const shine = ctx.createRadialGradient(center, CARD.y, 0, center, CARD.y, CARD.w * 0.8)
+  shine.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
+  shine.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = shine
+  ctx.fillRect(CARD.x, CARD.y, CARD.w, PERFORATION - CARD.y)
+  ctx.restore()
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = soft
+  font(ctx, 700, 30)
+  drawTracked(ctx, t.yourColor.toUpperCase(), center, CARD.y + 100, 6, 'center')
+
+  const name = fitColorName(ctx, data.color.name, inner)
+  ctx.fillStyle = ink
+  let cursor = CARD.y + 128 + name.size * 0.92
+  name.lines.forEach((line, index) => {
+    if (index > 0) cursor += name.size * 1.04
+    ctx.fillText(line, center, cursor)
+  })
+
+  const others = data.team.length - 1
+  ctx.fillStyle = soft
+  font(ctx, 500, 30)
+  if (others > 0) {
+    cursor += 54
+    clamp(ctx, wrap(ctx, t.gifts(others), inner), 2, inner).forEach((line, index) => ctx.fillText(line, center, cursor + index * 40))
+    if (ctx.measureText(t.gifts(others)).width > inner) cursor += 40
+  }
+  const each = formatBudget(data.budgetCents)
+  const total = data.budgetCents !== null && others > 0 ? formatBudget(data.budgetCents * others) : null
+  const date = formatShortDate(data.eventDate, data.locale)
+  const details = [each && total && t.budget(each, total), date && t.exchange(date)].filter(Boolean).join(' · ')
+  if (details) {
+    font(ctx, 600, 26)
+    cursor += 44
+    ctx.fillText(clamp(ctx, [details], 1, inner)[0] ?? '', center, cursor)
+  }
+
+  cursor += 64
+  ctx.fillStyle = ink
+  font(ctx, 700, 32)
+  ctx.fillText(t.team, center, cursor)
+  ctx.textAlign = 'left'
+
+  const lidTop = cursor + 50
+  const boxX = CARD.x + 52
+  const boxW = CARD.w - 104
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 6
+  ctx.lineJoin = 'round'
+  ctx.save()
+  ctx.translate(center - 36, lidTop - 34)
+  ctx.scale(1.5, 1.5)
+  ctx.stroke(new Path2D('M24 22c-4-9-15-12-15-5 0 5 8 6 15 5Zm0 0c4-9 15-12 15-5 0 5-8 6-15 5Z'))
+  ctx.restore()
+  ctx.fillStyle = tint(0.24)
+  ctx.beginPath()
+  ctx.roundRect(boxX, lidTop, boxW, 36, 18)
+  ctx.fill()
+  ctx.fillStyle = ink
+  ctx.globalAlpha = 0.9
+  ctx.fillRect(center - 7, lidTop, 14, 36)
+  ctx.globalAlpha = 1
+
+  const gridTop = lidTop + 36
+  const gridBottom = PERFORATION - 44
+  ctx.fillStyle = tint(0.12)
+  ctx.beginPath()
+  ctx.roundRect(boxX + 16, gridTop, boxW - 32, gridBottom - gridTop, [0, 0, 36, 36])
+  ctx.fill()
+
+  const members = [...data.team].sort((a, b) => Number(b.me) - Number(a.me))
+  const areaTop = gridTop + 20
+  const areaHeight = gridBottom - areaTop - 12
+  const layout = [3, 4, 5, 6]
+    .map((cols) => {
+      const rows = Math.ceil(members.length / cols)
+      const cellW = (boxW - 64) / cols
+      const cellH = Math.min(196, areaHeight / rows)
+      return { cols, rows, cellW, cellH, icon: Math.min(92, cellW * 0.55, cellH * 0.46) }
+    })
+    .reduce((best, next) => (next.icon > best.icon + 2 ? next : best))
+  const { cols, rows, cellW, cellH } = layout
+  const iconSize = layout.icon
+  const nameSize = Math.max(18, Math.min(30, iconSize * 0.36))
+  const colorSize = Math.max(15, nameSize * 0.8)
+  const startY = areaTop + (areaHeight - cellH * rows) / 2
+
+  ctx.textAlign = 'center'
+  members.forEach((member, index) => {
+    const col = index % cols
+    const row = Math.floor(index / cols)
+    const rowCount = row === rows - 1 ? members.length - row * cols : cols
+    const offset = ((cols - rowCount) * cellW) / 2
+    const cx = boxX + 32 + offset + col * cellW + cellW / 2
+    const top = startY + row * cellH
+    const visible = member.me || !data.teamHidden
+    drawGift(ctx, visible ? member.hex : '#c7c7cc', cx, top, iconSize)
+    if (!visible) {
+      ctx.fillStyle = '#ffffff'
+      font(ctx, 800, iconSize * 0.34)
+      ctx.fillText('?', cx, top + iconSize * 0.84)
+    }
+    ctx.fillStyle = ink
+    font(ctx, member.me ? 800 : 600, nameSize)
+    ctx.fillText(clamp(ctx, [member.me ? t.you : member.name], 1, cellW - 12)[0] ?? '', cx, top + iconSize + nameSize + 6)
+    ctx.fillStyle = soft
+    const label = visible ? member.colorName : t.hidden
+    let size = colorSize
+    font(ctx, 500, size)
+    while (size > 12 && ctx.measureText(label).width > cellW - 12) font(ctx, 500, --size)
+    ctx.fillText(clamp(ctx, [label], 1, cellW - 12)[0] ?? '', cx, top + iconSize + nameSize + colorSize + 14)
+  })
+  ctx.textAlign = 'left'
+
+  drawStub(ctx, data, t.linkText)
+  return canvas
+}
+
+export async function renderColorCard(data: ColorCardData) {
+  await loadFonts(`${data.groupName}${data.color.name}${data.team.map((m) => m.name + m.colorName).join('')}ÁÉÍÓÚÃÕÇáéíóúãõç`)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas indisponível')
+
+  drawBackground(ctx)
+  drawHeader(ctx, data, colorsCopy[data.locale].kicker)
+  const others = data.teamHidden ? [] : data.team.filter((m) => !m.me)
+  const backA = others[0]?.hex ?? mix(data.color.hex, '#000000', 0.25)
+  const backB = others[1]?.hex ?? mix(data.color.hex, '#ffffff', 0.25)
+  drawBackCard(ctx, -7, -34, 10, [backA, mix(backA, '#000000', 0.2)])
+  drawBackCard(ctx, 6, 34, -14, [backB, mix(backB, '#000000', 0.2)])
+
+  ctx.save()
+  ctx.shadowColor = 'rgba(10, 8, 40, 0.5)'
+  ctx.shadowBlur = 70
+  ctx.shadowOffsetY = 30
+  ctx.drawImage(drawColorFront(data), 0, 0)
+  ctx.restore()
+
+  drawTagline(ctx, colorsCopy[data.locale], rainbow)
+
+  return canvas.toDataURL('image/png')
+}
+
+export async function renderCard(data: CardData) {
+  return 'kind' in data ? renderColorCard(data) : renderMatchCard(data)
+}
+
+export function cardFileName(data: CardData) {
+  return 'kind' in data ? matchCardFileName(data.groupName).replace(/^amigo-secreto/, 'amigo-das-cores') : matchCardFileName(data.groupName)
 }
 
 export function matchCardFileName(groupName: string) {

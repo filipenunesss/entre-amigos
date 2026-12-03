@@ -4,7 +4,7 @@ import { rpc, testGroupName } from './support.ts'
 const adminTokens: string[] = []
 
 test.afterAll(async () => {
-  for (const token of adminTokens) await rpc('delete_group', { p_admin_token: token })
+  for (const token of adminTokens.splice(0)) await rpc('delete_group', { p_admin_token: token })
 })
 
 async function newPage(browser: Browser) {
@@ -34,6 +34,8 @@ test('criar grupo, convidar, sortear, ver o resultado e recuperar com PIN', asyn
   const groupName = testGroupName('fluxo')
 
   await page.goto('/')
+  await page.getByRole('link', { name: /^Amigo secreto/ }).click()
+  await expect(page).toHaveURL(/\/create\?game=secret/)
   await expect(page.getByRole('button', { name: 'Criar grupo' })).toHaveCount(0)
   await page.getByLabel('Nome do grupo').fill(groupName)
   await page.getByLabel('Seu nome').fill('Ana')

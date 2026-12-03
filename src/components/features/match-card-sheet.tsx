@@ -3,7 +3,7 @@ import { Check, Download, ImageDown, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy } from '@/i18n/use-locale'
-import type { MatchCardData } from '@/lib/match-card'
+import type { CardData } from '@/lib/match-card'
 
 const copy = defineCopy({
   pt: {
@@ -19,6 +19,9 @@ const copy = defineCopy({
     sharedText: 'Se você tocou em Salvar imagem, o cartão já está na sua galeria de fotos.',
     downloadedTitle: 'Imagem baixada!',
     downloadedText: 'Ela fica na pasta de downloads do aparelho. No iPhone, abra o app Arquivos.',
+    colorsTitle: 'Seu cartão do amigo das cores',
+    colorsDescription: 'Guarde no celular ou poste para mostrar a sua cor.',
+    colorsAlt: (color: string) => `Cartão do amigo das cores: sua cor é ${color}`,
   },
   en: {
     title: 'Your secret santa card',
@@ -33,6 +36,9 @@ const copy = defineCopy({
     sharedText: 'If you tapped Save Image, the card is already in your photos.',
     downloadedTitle: 'Image downloaded!',
     downloadedText: "It's in your device's downloads folder. On iPhone, open the Files app.",
+    colorsTitle: 'Your color exchange card',
+    colorsDescription: 'Keep it on your phone or post it to show your color.',
+    colorsAlt: (color: string) => `Color exchange card: your color is ${color}`,
   },
 })
 
@@ -45,7 +51,7 @@ function shareableFile(url: string, fileName: string) {
 }
 
 interface MatchCardSheetProps {
-  data: MatchCardData | null
+  data: CardData | null
   onClose: () => void
 }
 
@@ -67,9 +73,9 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
     setFailed(false)
     setDone(null)
     import('@/lib/match-card')
-      .then(async ({ renderMatchCard, matchCardFileName }) => {
-        const url = await renderMatchCard(data)
-        const fileName = matchCardFileName(data.groupName)
+      .then(async ({ renderCard, cardFileName }) => {
+        const url = await renderCard(data)
+        const fileName = cardFileName(data)
         return { url, fileName, file: shareableFile(url, fileName) }
       })
       .then(
@@ -116,7 +122,7 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
         <div className="max-h-dvh overflow-y-auto overscroll-contain rounded-t-sheet bg-bg-elevated p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-label sm:max-h-[calc(100dvh-2rem)] sm:rounded-sheet">
           <div className="flex items-start justify-between gap-3">
             <h2 id="match-card-title" className="pt-0.5 text-title-2 font-semibold">
-              {t.title}
+              {'kind' in data ? t.colorsTitle : t.title}
             </h2>
             <button
               type="button"
@@ -129,11 +135,11 @@ export function MatchCardSheet({ data, onClose }: MatchCardSheetProps) {
               </span>
             </button>
           </div>
-          <p className="mt-1 text-subhead text-label-secondary">{t.description}</p>
+          <p className="mt-1 text-subhead text-label-secondary">{'kind' in data ? t.colorsDescription : t.description}</p>
 
           <div className="mx-auto mt-5 flex aspect-[9/16] max-h-[52dvh] items-center justify-center overflow-hidden rounded-card bg-[#1d1b4e] shadow-raised">
             {image ? (
-              <img src={image.url} alt={t.alt(data.receiverName)} className="size-full object-contain animate-toast-in" />
+              <img src={image.url} alt={'kind' in data ? t.colorsAlt(data.color.name) : t.alt(data.receiverName)} className="size-full object-contain animate-toast-in" />
             ) : failed ? (
               <p className="px-6 text-center text-subhead text-white/80">{t.failed}</p>
             ) : (

@@ -24,8 +24,11 @@ export function Participants({ token, view, reload }: ContentProps) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { locale } = useLocale()
-  const t = useCopy(copy).participants
-  const share = shareMessages(locale)
+  const all = useCopy(copy)
+  const t = all.participants
+  const c = all.colorsGame
+  const colors = group.game === 'colors'
+  const share = shareMessages(locale, view.group.game)
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault()
@@ -94,10 +97,12 @@ export function Participants({ token, view, reload }: ContentProps) {
 
   return (
     <Card title={t.title}>
+      {(!colors || !isOpen) && (
       <ul className="mb-4 rounded-field bg-field shadow-soft">
-        <Stat label={t.wishlists} value={withWishlist} total={participants.length} icon={Gift} tone="bg-gradient-to-br from-[#ff5c5c] to-[#ff9f0a]" />
-        {!isOpen && <Stat label={t.seen} value={revealed} total={participants.length} icon={Eye} tone="bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]" />}
+        {!colors && <Stat label={t.wishlists} value={withWishlist} total={participants.length} icon={Gift} tone="bg-gradient-to-br from-[#ff5c5c] to-[#ff9f0a]" />}
+        {!isOpen && <Stat label={colors ? c.seen : t.seen} value={revealed} total={participants.length} icon={Eye} tone="bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]" />}
       </ul>
+      )}
       <ul className="flex flex-col divide-y divide-separator/60">
         {participants.map((participant) => (
           <li key={participant.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -108,10 +113,12 @@ export function Participants({ token, view, reload }: ContentProps) {
                 {participant.is_organizer && <span className="ml-2 text-footnote font-normal text-label-secondary">{t.you}</span>}
               </p>
               <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
-                <span className="inline-flex items-center gap-1">
-                  {participant.has_wishlist ? <Check className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5" aria-hidden />}
-                  {participant.has_wishlist ? t.hasWishlist : t.noWishlist}
-                </span>
+                {!colors && (
+                  <span className="inline-flex items-center gap-1">
+                    {participant.has_wishlist ? <Check className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5" aria-hidden />}
+                    {participant.has_wishlist ? t.hasWishlist : t.noWishlist}
+                  </span>
+                )}
                 {!participant.is_organizer && (
                   <span className="inline-flex items-center gap-1">
                     {participant.claimed ? <KeyRound className="size-3.5 text-success" aria-hidden /> : <Send className="size-3.5" aria-hidden />}
@@ -127,7 +134,7 @@ export function Participants({ token, view, reload }: ContentProps) {
                 {!isOpen && (
                   <span className="inline-flex items-center gap-1">
                     {participant.revealed ? <Eye className="size-3.5 text-success" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
-                    {participant.revealed ? t.revealed : t.notRevealed}
+                    {participant.revealed ? (colors ? c.revealed : t.revealed) : t.notRevealed}
                   </span>
                 )}
               </p>
@@ -135,13 +142,13 @@ export function Participants({ token, view, reload }: ContentProps) {
             {participant.is_organizer && participant.access_token && (
               <Link
                 to={paths.participant(participant.access_token)}
-                title={t.wishlistLabel}
+                title={colors ? c.myPageLabel : t.wishlistLabel}
                 className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-4 whitespace-nowrap sm:min-h-10 sm:w-auto sm:shrink-0 sm:px-3.5 text-subhead font-medium transition ${
-                  participant.has_wishlist ? 'bg-fill-strong text-label hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-white hover:bg-accent-hover'
+                  participant.has_wishlist || colors ? 'bg-fill-strong text-label hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-white hover:bg-accent-hover'
                 }`}
               >
                 <Gift className="size-4" aria-hidden />
-                {participant.has_wishlist ? t.editWishlist : t.makeWishlist}
+                {colors ? c.openMyPage : participant.has_wishlist ? t.editWishlist : t.makeWishlist}
               </Link>
             )}
             {participant.claim_token && (
@@ -192,7 +199,7 @@ export function Participants({ token, view, reload }: ContentProps) {
                 setName(event.target.value)
                 setError(null)
               }}
-              placeholder={t.placeholder}
+              placeholder={colors ? t.colorsPlaceholder : t.placeholder}
               maxLength={60}
               autoComplete="off"
               autoCapitalize="words"

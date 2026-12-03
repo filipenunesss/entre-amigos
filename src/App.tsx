@@ -12,6 +12,7 @@ const router = createBrowserRouter([
     hydrateFallbackElement: <LoadingState />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'create', lazy: async () => ({ Component: (await import('@/pages/create')).CreatePage }) },
       { path: 'invite/:code', lazy: async () => ({ Component: (await import('@/pages/join')).JoinPage }) },
       { path: 'organizer/:token', lazy: async () => ({ Component: (await import('@/pages/organizer')).OrganizerPage }) },
       { path: 'participant/:token', lazy: async () => ({ Component: (await import('@/pages/participant')).ParticipantPage }) },

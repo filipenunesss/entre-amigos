@@ -22,6 +22,12 @@ const copy = defineCopy({
     notFoundTitle: 'Convite não encontrado',
     notFoundMessage: 'Confira o código ou peça um novo link para quem organiza o grupo.',
     invitedBy: (name: string | null) => (name ? `${name} te convidou para` : 'Você foi convidado para'),
+    colorsInvitedBy: (name: string | null) => (name ? `${name} te convidou para o amigo das cores` : 'Você foi convidado para o amigo das cores'),
+    colorsHowItWorks: [
+      'Você entra só com o seu nome.',
+      'Quem organiza sorteia, e cada pessoa tira uma cor diferente.',
+      'Você leva um presente da sua cor para cada colega e ganha um de cada cor.',
+    ],
     alreadyMembers: (names: string[]) => {
       const shown = names.slice(0, 2).join(', ')
       const extra = names.length > 2 ? ` e mais ${names.length - 2}` : ''
@@ -44,6 +50,7 @@ const copy = defineCopy({
     joinDescription: 'Use o nome pelo qual a turma te conhece.',
     nameLabel: 'Seu nome',
     namePlaceholder: 'Exemplo: Sarah',
+    colorsNamePlaceholder: 'Exemplo: Bia',
     nameHint: 'Se houver duas pessoas com o mesmo nome, inclua o sobrenome.',
     duplicateHelp: 'Se você já entrou antes, abra o link pessoal que apareceu quando entrou. Se é outra pessoa, adicione o sobrenome.',
     submit: 'Participar',
@@ -58,6 +65,12 @@ const copy = defineCopy({
     notFoundTitle: 'Invite not found',
     notFoundMessage: 'Check the code or ask the organizer for a new link.',
     invitedBy: (name: string | null) => (name ? `${name} invited you to` : "You're invited to"),
+    colorsInvitedBy: (name: string | null) => (name ? `${name} invited you to the color exchange` : "You're invited to the color exchange"),
+    colorsHowItWorks: [
+      'Join with just your name.',
+      'The organizer runs the draw, and everyone gets a different color.',
+      'Bring a gift in your color for each person, and get one of every color.',
+    ],
     alreadyMembers: (names: string[]) => {
       if (names.length > 2) return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more are already in the group`
       if (names.length === 2) return `${names[0]} and ${names[1]} are already in the group`
@@ -80,6 +93,7 @@ const copy = defineCopy({
     joinDescription: 'Use the name your friends know you by.',
     nameLabel: 'Your name',
     namePlaceholder: 'Example: Sarah',
+    colorsNamePlaceholder: 'Example: Bea',
     nameHint: 'If two people share the same name, add your last name.',
     duplicateHelp: "If you've joined before, open the personal link you got when you joined. If you're someone else, add your last name.",
     submit: 'Join',
@@ -145,7 +159,8 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
     }
   }
 
-  const invitedBy = t.invitedBy(group.organizer_name)
+  const colors = group.game === 'colors'
+  const invitedBy = (colors ? t.colorsInvitedBy : t.invitedBy)(group.organizer_name)
   const alreadyIn = saved.participant ?? saved.admin
 
   return (
@@ -154,7 +169,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
         <p className="text-subhead font-medium text-accent">{invitedBy}</p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         <div className="mt-4">
-          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={group.participants.length} />
+          <GroupSummary perGift={group.game === 'colors'} eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={group.participants.length} />
         </div>
         {group.participants.length > 0 && (
           <div className="mt-5 flex items-center gap-3">
@@ -202,7 +217,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
           <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
             <Input
               label={t.nameLabel}
-              placeholder={t.namePlaceholder}
+              placeholder={colors ? t.colorsNamePlaceholder : t.namePlaceholder}
               value={name}
               onChange={(event) => {
                 setName(event.target.value)
@@ -230,7 +245,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
             {t.howTitle}
           </h2>
           <ol className="mt-3 flex flex-col gap-3">
-            {t.howItWorks.map((text, index) => {
+            {(colors ? t.colorsHowItWorks : t.howItWorks).map((text, index) => {
               const Icon = howItWorksIcons[index] ?? Gift
               return (
                 <li key={text} className="flex items-start gap-3 text-subhead text-label-secondary">

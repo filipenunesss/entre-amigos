@@ -21,6 +21,7 @@ import { api, type Match, type ParticipantView } from '@/services/api'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
 import { pill } from '@/components/ui/pill'
+import { ColorReveal } from './participant-colors'
 
 const copy = defineCopy({
   pt: {
@@ -78,6 +79,9 @@ const copy = defineCopy({
     wishlistHint: 'Dica: tamanhos, cores e o que você não gosta ajudam muito.',
     openAdminPanel: 'Abrir painel do organizador',
     addToCalendar: 'Adicionar à agenda',
+    colorsJoinedDescription: 'Guarde este link: é por ele que você vai ver sua cor. Mande para você mesmo no WhatsApp para não perder.',
+    colorsWaitingText: (organizer: string | null) =>
+      `Quando ${organizer ?? 'quem organiza'} fizer o sorteio, volte a este link para descobrir a sua cor e as cores da turma.`,
   },
   en: {
     pin: {
@@ -134,6 +138,9 @@ const copy = defineCopy({
     wishlistHint: "Tip: sizes, colors and things you don't like help a lot.",
     openAdminPanel: 'Open organizer panel',
     addToCalendar: 'Add to calendar',
+    colorsJoinedDescription: "Keep this link: it's how you'll see your color. Send it to yourself on WhatsApp so you don't lose it.",
+    colorsWaitingText: (organizer: string | null) =>
+      `Once ${organizer ?? 'the organizer'} runs the draw, come back to this link to find out your color and everyone else's.`,
   },
 })
 
@@ -166,10 +173,11 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
   const focusReveal = state?.focusReveal === true
   const { group, me } = view
   const isOpen = group.status === 'open'
+  const colors = group.game === 'colors'
   const organizer = group.organizer_name && !me.is_organizer ? group.organizer_name : null
   const t = useCopy(copy)
   const { locale } = useLocale()
-  const messages = shareMessages(locale)
+  const messages = shareMessages(locale, group.game)
 
   return (
     <div className="flex flex-col gap-6">
@@ -180,7 +188,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
         <div className="mt-4">
-          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} notes={group.notes} />
+          <GroupSummary perGift={group.game === 'colors'} eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={view.participants.length} notes={group.notes} />
         </div>
         {(me.is_organizer || group.event_date) && (
           <div className="mt-4 flex flex-wrap items-start gap-2">
@@ -199,7 +207,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
       </section>
 
       {justJoined && (
-        <Card title={t.joinedTitle} description={t.joinedDescription}>
+        <Card title={t.joinedTitle} description={colors ? t.colorsJoinedDescription : t.joinedDescription}>
           <ShareButtons link={links.participant(token)} message={messages.personalLink(group.name, me.name, token)} copyLabel={t.copyMyLink} />
         </Card>
       )}
@@ -211,9 +219,11 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
           </span>
           <div>
             <h2 className="text-headline font-semibold">{t.waitingTitle}</h2>
-            <p className="mt-1 text-subhead text-label-secondary">{t.waitingText(organizer)}</p>
+            <p className="mt-1 text-subhead text-label-secondary">{(colors ? t.colorsWaitingText : t.waitingText)(organizer)}</p>
           </div>
         </section>
+      ) : colors ? (
+        <ColorReveal token={token} myName={me.name} revealed={view.color_reveal} budgetCents={group.budget_cents} groupName={group.name} inviteCode={group.invite_code} eventDate={group.event_date} />
       ) : (
         <Reveal
           focus={focusReveal}
@@ -227,7 +237,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         />
       )}
 
-      <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />
+      {!colors && <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />}
 
       <PinCard token={token} hasPin={me.has_pin} inviteCode={group.invite_code} name={me.name} />
 

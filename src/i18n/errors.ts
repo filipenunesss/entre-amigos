@@ -32,6 +32,14 @@ const en: Record<string, string> = {
   'Use no máximo 1000 caracteres': 'Use at most 1000 characters',
   'Dê um nome ao grupo': 'Give the group a name',
   'Valor inválido': 'Invalid amount',
+  'O grupo atingiu o limite de 30 participantes': 'This group has reached the limit of 30 participants',
+  'O amigo das cores aceita até 30 participantes': 'The color exchange allows up to 30 participants',
+  'Faltam cores para sortear. A paleta precisa de uma cor para cada pessoa':
+    'Not enough colors to draw. The palette needs one color per person',
+  'A paleta pode ter no máximo 30 cores': 'The palette can have at most 30 colors',
+  'A paleta tem cores repetidas': 'The palette has repeated colors',
+  'Paleta inválida': 'Invalid palette',
+  'Este grupo não é de amigo das cores': 'This group is not a color exchange',
 }
 
 export function translateError(message: string, locale: Locale) {

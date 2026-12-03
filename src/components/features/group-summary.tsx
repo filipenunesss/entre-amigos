@@ -4,8 +4,8 @@ import { defineCopy } from '@/i18n/locale'
 import { useCopy, useLocale } from '@/i18n/use-locale'
 
 const copy = defineCopy({
-  pt: { people: (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`, upTo: (value: string) => `Até ${value}` },
-  en: { people: (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`, upTo: (value: string) => `Up to ${value}` },
+  pt: { people: (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`, upTo: (value: string) => `Até ${value}`, perGift: (value: string) => `Até ${value} por presente` },
+  en: { people: (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`, upTo: (value: string) => `Up to ${value}`, perGift: (value: string) => `Up to ${value} per gift` },
 })
 
 interface GroupSummaryProps {
@@ -13,9 +13,10 @@ interface GroupSummaryProps {
   budgetCents: number | null
   participantCount: number
   notes?: string | null
+  perGift?: boolean
 }
 
-export function GroupSummary({ eventDate, budgetCents, participantCount, notes }: GroupSummaryProps) {
+export function GroupSummary({ eventDate, budgetCents, participantCount, notes, perGift = false }: GroupSummaryProps) {
   const { locale } = useLocale()
   const t = useCopy(copy)
   const date = formatEventDate(eventDate, locale)
@@ -39,7 +40,7 @@ export function GroupSummary({ eventDate, budgetCents, participantCount, notes }
       {budget && (
         <li className={chip}>
           <Wallet className="size-4" aria-hidden />
-          {t.upTo(budget)}
+          {perGift ? t.perGift(budget) : t.upTo(budget)}
         </li>
       )}
       {notes && (

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Input, Textarea } from '@/components/ui/field'
 import { formatBudget, formatMoneyInput, todayIso } from '@/lib/format'
 import type { FieldErrors } from '@/validation/forms'
+import type { Game } from '@/lib/colors'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy } from '@/i18n/use-locale'
 
@@ -11,6 +12,9 @@ const copy = defineCopy({
     namePlaceholder: 'Exemplo: Amigo secreto da firma',
     date: 'Data da troca',
     budget: 'Valor máximo do presente',
+    colorsNamePlaceholder: 'Exemplo: Natal colorido da família',
+    colorsNotesPlaceholder: 'Exemplo: troca no almoço de domingo, vale embrulho na cor…',
+    colorsBudgetHint: 'Cada pessoa leva um presente para cada colega, então combine um valor baixo.',
     suggestions: 'Sugestões de valor',
     notes: 'Observações',
     notesPlaceholder: 'Exemplo: local da troca, tema dos presentes…',
@@ -21,6 +25,9 @@ const copy = defineCopy({
     namePlaceholder: 'Example: Office secret santa',
     date: 'Exchange date',
     budget: 'Gift budget',
+    colorsNamePlaceholder: 'Example: The Smiths’ colorful Christmas',
+    colorsNotesPlaceholder: 'Example: exchange at Sunday lunch, wrapping in the color counts…',
+    colorsBudgetHint: 'Everyone brings a gift for each person, so keep it low.',
     suggestions: 'Suggested amounts',
     notes: 'Notes',
     notesPlaceholder: 'Example: where to meet, gift theme…',
@@ -41,19 +48,21 @@ interface GroupFormFieldsProps {
   onChange: (values: GroupFormValues, field: keyof GroupFormValues) => void
   restrictPastDates?: boolean
   afterName?: ReactNode
+  game?: Game
 }
 
-const budgetSuggestions = [3000, 5000, 10000, 15000]
+const budgetSuggestions = { secret: [3000, 5000, 10000, 15000], colors: [1000, 1500, 2000, 3000] }
 
-export function GroupFormFields({ values, errors, onChange, restrictPastDates = true, afterName }: GroupFormFieldsProps) {
+export function GroupFormFields({ values, errors, onChange, restrictPastDates = true, afterName, game = 'secret' }: GroupFormFieldsProps) {
   const t = useCopy(copy)
+  const colors = game === 'colors'
   const set = (field: keyof GroupFormValues, value: string) => onChange({ ...values, [field]: value }, field)
 
   return (
     <>
       <Input
         label={t.name}
-        placeholder={t.namePlaceholder}
+        placeholder={colors ? t.colorsNamePlaceholder : t.namePlaceholder}
         value={values.name}
         onChange={(event) => set('name', event.target.value)}
         error={errors.name}
@@ -76,6 +85,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
       <div className="flex flex-col gap-2">
         <Input
           label={t.budget}
+          hint={colors ? t.colorsBudgetHint : undefined}
           optional
           prefix="R$"
           placeholder="0,00"
@@ -86,7 +96,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
           error={errors.budget}
         />
         <div className="flex flex-wrap gap-2 px-1" role="group" aria-label={t.suggestions}>
-          {budgetSuggestions.map((cents) => {
+          {budgetSuggestions[game].map((cents) => {
             const suggestion = formatMoneyInput(String(cents))
             const active = values.budget === suggestion
             return (
@@ -108,7 +118,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
       <Textarea
         label={t.notes}
         optional
-        placeholder={t.notesPlaceholder}
+        placeholder={colors ? t.colorsNotesPlaceholder : t.notesPlaceholder}
         value={values.notes}
         onChange={(event) => set('notes', event.target.value)}
         error={errors.notes}

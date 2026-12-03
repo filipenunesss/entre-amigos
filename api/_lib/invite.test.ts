@@ -32,6 +32,12 @@ describe('parseInviteCode', () => {
 })
 
 describe('inviteMeta', () => {
+  it('fala do amigo das cores e do valor por presente', () => {
+    expect(inviteMeta({ ...card, game: 'colors', budget_cents: 2000 }).description).toBe(
+      'Troca em 20/12 · até R$\u00a020 por presente · 8 pessoas no grupo. Entre pelo link para participar do amigo das cores.',
+    )
+  })
+
   it('monta título e descrição com os detalhes do grupo', () => {
     expect(inviteMeta(card)).toEqual({
       title: 'Ana te convidou para Amigo secreto da firma 🎁',

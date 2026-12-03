@@ -1,5 +1,6 @@
 import { paths } from '@/lib/routes'
 import { intlLocale, type Locale } from '@/i18n/locale'
+import type { Game } from '@/lib/colors'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -101,41 +102,48 @@ interface GroupInfo {
   budget_cents: number | null
 }
 
-function groupDetails(group: GroupInfo, locale: Locale) {
+function groupDetails(group: GroupInfo, locale: Locale, perGift = false) {
   const budget = formatBudget(group.budget_cents)
-  const details = [formatEventDate(group.event_date, locale), budget && (locale === 'en' ? `up to ${budget}` : `até ${budget}`)]
+  const upTo = locale === 'en' ? `up to ${budget}${perGift ? ' per gift' : ''}` : `até ${budget}${perGift ? ' por presente' : ''}`
+  const details = [formatEventDate(group.event_date, locale), budget && upTo]
   return details.filter(Boolean).join(' · ')
 }
 
-export function shareMessages(locale: Locale) {
+export function shareMessages(locale: Locale, game: Game = 'secret') {
+  const colors = game === 'colors'
   if (locale === 'en') {
+    const label = colors ? 'color exchange' : 'secret santa'
+    const reveal = colors ? 'see your color' : 'see who you drew'
     return {
       invite: (group: GroupInfo, code: string) => {
-        const details = groupDetails(group, locale)
-        return `You're invited to the secret santa "${group.name}"${details ? ` (${details})` : ''}. Join through the link and write your wishlist: ${links.invite(code)}`
+        const details = groupDetails(group, locale, colors)
+        return `You're invited to the ${label} "${group.name}"${details ? ` (${details})` : ''}. ${colors ? 'Join through the link' : 'Join through the link and write your wishlist'}: ${links.invite(code)}`
       },
       personalLink: (groupName: string, personName: string, token: string) =>
-        `${personName}, this is your personal link for the secret santa "${groupName}". Keep it: it's how you'll see who you drew. ${links.participant(token)}`,
+        `${personName}, this is your personal link for the ${label} "${groupName}". Keep it: it's how you'll ${reveal}. ${links.participant(token)}`,
       claimLink: (groupName: string, personName: string, claimToken: string, drawn: boolean) =>
         drawn
-          ? `${personName}, the draw for the secret santa "${groupName}" is done! Open this link to see who you drew. It works only once and then becomes your personal link: ${links.claim(claimToken)}`
-          : `${personName}, you're in the secret santa "${groupName}". Open this link to join and write your wishlist. It works only once and then becomes your personal link: ${links.claim(claimToken)}`,
+          ? `${personName}, the draw for the ${label} "${groupName}" is done! Open this link to ${reveal}. It works only once and then becomes your personal link: ${links.claim(claimToken)}`
+          : `${personName}, you're in the ${label} "${groupName}". Open this link to join${colors ? '' : ' and write your wishlist'}. It works only once and then becomes your personal link: ${links.claim(claimToken)}`,
       organizerLink: (groupName: string, token: string) =>
-        `Organizer panel link for the secret santa "${groupName}" (do not share): ${links.organizer(token)}`,
+        `Organizer panel link for the ${label} "${groupName}" (do not share): ${links.organizer(token)}`,
     }
   }
+  const label = colors ? 'amigo das cores' : 'amigo secreto'
+  const reveal = colors ? 'ver sua cor' : 'ver quem tirou'
+  const revealDrawn = colors ? 'ver sua cor' : 'ver quem você tirou'
   return {
     invite: (group: GroupInfo, code: string) => {
-      const details = groupDetails(group, locale)
-      return `Você foi convidado para o amigo secreto "${group.name}"${details ? ` (${details})` : ''}. Entre pelo link e escreva sua lista de desejos: ${links.invite(code)}`
+      const details = groupDetails(group, locale, colors)
+      return `Você foi convidado para o ${label} "${group.name}"${details ? ` (${details})` : ''}. ${colors ? 'Entre pelo link para participar' : 'Entre pelo link e escreva sua lista de desejos'}: ${links.invite(code)}`
     },
     personalLink: (groupName: string, personName: string, token: string) =>
-      `${personName}, este é o seu link pessoal do amigo secreto "${groupName}". Guarde-o: é por ele que você vai ver quem tirou. ${links.participant(token)}`,
+      `${personName}, este é o seu link pessoal do ${label} "${groupName}". Guarde-o: é por ele que você vai ${reveal}. ${links.participant(token)}`,
     claimLink: (groupName: string, personName: string, claimToken: string, drawn: boolean) =>
       drawn
-        ? `${personName}, o sorteio do amigo secreto "${groupName}" já foi feito! Abra este link para ver quem você tirou. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`
-        : `${personName}, você está no amigo secreto "${groupName}". Abra este link para entrar e escrever sua lista de desejos. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`,
+        ? `${personName}, o sorteio do ${label} "${groupName}" já foi feito! Abra este link para ${revealDrawn}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`
+        : `${personName}, você está no ${label} "${groupName}". Abra este link para entrar${colors ? '' : ' e escrever sua lista de desejos'}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`,
     organizerLink: (groupName: string, token: string) =>
-      `Link do painel do amigo secreto "${groupName}" (não compartilhe): ${links.organizer(token)}`,
+      `Link do painel do ${label} "${groupName}" (não compartilhe): ${links.organizer(token)}`,
   }
 }

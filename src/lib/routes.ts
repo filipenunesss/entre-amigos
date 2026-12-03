@@ -1,5 +1,6 @@
 export const paths = {
   home: '/',
+  create: (game: 'secret' | 'colors') => `/create?game=${game}`,
   invite: (code: string) => `/invite/${code}`,
   organizer: (token: string) => `/organizer/${token}`,
   participant: (token: string) => `/participant/${token}`,

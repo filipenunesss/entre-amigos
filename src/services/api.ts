@@ -1,7 +1,21 @@
 import { z } from 'zod'
 import { rpc, type RpcResult } from '@/lib/supabase'
+import type { Game, PaletteColor } from '@/lib/colors'
 
 const groupStatus = z.enum(['open', 'drawn'])
+const game = z.enum(['secret', 'colors']).catch('secret')
+
+const paletteColor = z.object({
+  id: z.string(),
+  key: z.string().nullable(),
+  name: z.string().nullable(),
+  hex: z.string(),
+})
+
+const colorReveal = z.object({
+  color: paletteColor,
+  team: z.array(z.object({ name: z.string(), color: paletteColor })),
+})
 
 const createGroupResult = z.object({
   group_id: z.string(),
@@ -15,6 +29,7 @@ const groupPreview = z.object({
   event_date: z.string().nullable(),
   budget_cents: z.number().nullable(),
   status: groupStatus,
+  game,
   organizer_name: z.string().nullable(),
   participants: z.array(z.string()),
 })
@@ -29,6 +44,7 @@ const adminView = z.object({
     invite_code: z.string(),
     status: groupStatus,
     drawn_at: z.string().nullable(),
+    game,
   }),
   participants: z.array(
     z.object({
@@ -41,9 +57,11 @@ const adminView = z.object({
       claimed: z.boolean(),
       access_token: z.string().nullable(),
       claim_token: z.string().nullable(),
+      color_id: z.string().nullable().default(null),
     }),
   ),
   exclusions: z.array(z.object({ a: z.string(), b: z.string() })),
+  colors: z.array(paletteColor).default([]),
 })
 
 const participantView = z.object({
@@ -54,6 +72,7 @@ const participantView = z.object({
     notes: z.string().nullable(),
     invite_code: z.string(),
     status: groupStatus,
+    game,
     organizer_name: z.string().nullable(),
   }),
   me: z.object({
@@ -65,6 +84,7 @@ const participantView = z.object({
     has_pin: z.boolean().default(false),
   }),
   participants: z.array(z.string()),
+  color_reveal: colorReveal.nullable().default(null),
 })
 
 const match = z.object({ name: z.string(), wishlist: z.string().nullable() })
@@ -74,6 +94,8 @@ export type AdminView = z.infer<typeof adminView>
 export type AdminParticipant = AdminView['participants'][number]
 export type ParticipantView = z.infer<typeof participantView>
 export type Match = z.infer<typeof match>
+export type GroupColor = z.infer<typeof paletteColor>
+export type ColorReveal = z.infer<typeof colorReveal>
 
 export class ApiError extends Error {}
 
@@ -112,12 +134,26 @@ function groupArgs(input: GroupInput) {
   }
 }
 
+function paletteArgs(colors: PaletteColor[]) {
+  return colors.map(({ key, name, hex }) => ({ key, name, hex }))
+}
+
 export const api = {
-  createGroup: (input: GroupInput & { organizerName: string }) =>
+  createGroup: (input: GroupInput & { organizerName: string; game: Game; colors?: PaletteColor[] }) =>
     call(
-      rpc('create_group', { ...groupArgs(input), p_organizer_name: input.organizerName }),
+      rpc('create_group', {
+        ...groupArgs(input),
+        p_organizer_name: input.organizerName,
+        p_game: input.game,
+        p_colors: input.colors ? paletteArgs(input.colors) : undefined,
+      }),
       createGroupResult,
     ),
+
+  saveColors: (adminToken: string, colors: PaletteColor[]) =>
+    call(rpc('save_colors', { p_admin_token: adminToken, p_colors: paletteArgs(colors) })),
+
+  revealColor: (token: string) => call(rpc('reveal_color', { p_token: token }), colorReveal),
 
   getGroupPreview: (inviteCode: string) =>
     call(rpc('get_group_preview', { p_invite_code: inviteCode }), groupPreview),

@@ -25,6 +25,7 @@
   --color-success-soft: rgb(52 199 89 / 0.14);
   --color-danger: #e30000;
   --color-danger-soft: rgb(255 59 48 / 0.1);
+  --color-warning: #b25000;
 
   --text-large-title: 2.125rem;
   --text-large-title--line-height: 1.2;
@@ -57,11 +58,12 @@
   --shadow-raised: 0 8px 30px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
 
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --animate-wiggle: wiggle 3s ease-in-out infinite;
   --animate-toast-in: toast-in 0.25s var(--ease-standard);
   --animate-toast-out: toast-out 0.2s var(--ease-standard) forwards;
-  --animate-reveal: reveal 0.35s var(--ease-standard);
+  --animate-reveal: reveal 0.2s var(--ease-out);
 
   @keyframes reveal {
     from {
@@ -127,6 +129,7 @@
     --color-success-soft: rgb(48 209 88 / 0.16);
     --color-danger: #ff453a;
     --color-danger-soft: rgb(255 69 58 / 0.16);
+    --color-warning: #ff9f0a;
     --shadow-raised: 0 8px 30px rgb(0 0 0 / 0.5);
   }
 }

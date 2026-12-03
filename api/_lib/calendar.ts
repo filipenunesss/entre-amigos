@@ -6,6 +6,7 @@ export interface CalendarGroup {
   budget_cents: number | null
   notes: string | null
   invite_code: string
+  game?: 'secret' | 'colors'
 }
 
 export type CalendarLang = 'pt' | 'en'
@@ -53,21 +54,32 @@ const text = {
     budget: (value: string) => `Presente de até ${value}`,
     footer: (link: string) => `Seu link pessoal, para ver quem você tirou e a lista de desejos:\n${link}`,
     reminder: (name: string) => `Amanhã é a troca do amigo secreto ${name}`,
+    colorsSummary: (name: string) => `Amigo das cores: ${name}`,
+    colorsBudget: (value: string) => `Até ${value} por presente`,
+    colorsFooter: (link: string) => `Seu link pessoal, para ver sua cor e as cores da turma:\n${link}`,
+    colorsReminder: (name: string) => `Amanhã é a troca do amigo das cores ${name}`,
   },
   en: {
     summary: (name: string) => `Secret santa: ${name}`,
     budget: (value: string) => `Gift up to ${value}`,
     footer: (link: string) => `Your personal link, to see who you drew and their wishlist:\n${link}`,
     reminder: (name: string) => `Tomorrow is the gift exchange for ${name}`,
+    colorsSummary: (name: string) => `Color exchange: ${name}`,
+    colorsBudget: (value: string) => `Up to ${value} per gift`,
+    colorsFooter: (link: string) => `Your personal link, to see your color and everyone else's:\n${link}`,
+    colorsReminder: (name: string) => `Tomorrow is the gift exchange for ${name}`,
   },
 }
 
 export function buildCalendar(group: CalendarGroup, link: string, lang: CalendarLang, now = new Date()) {
   const t = text[lang]
+  const colors = group.game === 'colors'
+  const summary = colors ? t.colorsSummary : t.summary
+  const reminder = colors ? t.colorsReminder : t.reminder
   const description = [
-    group.budget_cents !== null && t.budget(formatBudget(group.budget_cents)),
+    group.budget_cents !== null && (colors ? t.colorsBudget : t.budget)(formatBudget(group.budget_cents)),
     group.notes,
-    t.footer(link),
+    (colors ? t.colorsFooter : t.footer)(link),
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -85,14 +97,14 @@ export function buildCalendar(group: CalendarGroup, link: string, lang: Calendar
     `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`,
     `DTSTART;VALUE=DATE:${compactDate(group.event_date)}`,
     `DTEND;VALUE=DATE:${compactDate(nextDay(group.event_date))}`,
-    `SUMMARY:${escapeText(`${t.summary(group.name)} 🎁`)}`,
+    `SUMMARY:${escapeText(`${summary(group.name)} 🎁`)}`,
     `DESCRIPTION:${escapeText(description)}`,
     `URL:${link}`,
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
     'TRIGGER:-PT15H',
-    `DESCRIPTION:${escapeText(t.reminder(group.name))}`,
+    `DESCRIPTION:${escapeText(reminder(group.name))}`,
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

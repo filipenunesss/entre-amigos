@@ -17,6 +17,14 @@ function unfold(ics: string) {
 }
 
 describe('buildCalendar', () => {
+  it('usa os textos do amigo das cores', () => {
+    const ics = unfold(buildCalendar({ ...group, game: 'colors' }, link, 'pt', now))
+    expect(ics).toContain('SUMMARY:Amigo das cores: Família\\, Natal\\; 2026 🎁\r\n')
+    expect(ics).toContain('Até R$')
+    expect(ics).toContain('por presente')
+    expect(ics).not.toContain('amigo secreto')
+  })
+
   it('cria um evento de dia inteiro na data da troca', () => {
     const ics = unfold(buildCalendar(group, link, 'pt', now))
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231\r\n')

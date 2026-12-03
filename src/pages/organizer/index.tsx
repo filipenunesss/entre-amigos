@@ -18,6 +18,7 @@ import { copy, type ContentProps } from './copy'
 import { DeleteGroup } from './delete-group'
 import { DrawPanel } from './draw-panel'
 import { EditGroup } from './edit-group'
+import { Colors } from './colors'
 import { Exclusions } from './exclusions'
 import { Participants } from './participants'
 import { PrivateAccess } from './private-access'
@@ -75,13 +76,13 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
   const { toast } = useFeedback()
   const { locale } = useLocale()
   const t = useCopy(copy)
-  const share = shareMessages(locale)
+  const share = shareMessages(locale, view.group.game)
   const justCreated = (location.state as { justCreated?: boolean } | null)?.justCreated === true
   const { group, participants } = view
   const organizerName = participants.find((p) => p.is_organizer)?.name
   const isOpen = group.status === 'open'
   const [editing, setEditing] = useState(false)
-  const [showAdminLink, setShowAdminLink] = useState(justCreated)
+  const [showAdminLink, setShowAdminLink] = useState(false)
 
   const toggle = `${pill} aria-expanded:bg-accent aria-expanded:text-white`
 
@@ -98,7 +99,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizerName && <p className="mt-1 text-subhead text-label-secondary">{t.panelIntro}</p>}
         <div className="mt-4">
-          <GroupSummary eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} notes={group.notes} />
+          <GroupSummary perGift={group.game === 'colors'} eventDate={group.event_date} budgetCents={group.budget_cents} participantCount={participants.length} notes={group.notes} />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => setEditing((v) => !v)} className={toggle} aria-expanded={editing}>
@@ -147,7 +148,9 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
 
       <Participants token={token} view={view} reload={reload} />
 
-      {isOpen && participants.length >= 3 && <Exclusions token={token} view={view} reload={reload} />}
+      {group.game === 'colors' && (isOpen || group.status === 'drawn') && <Colors token={token} view={view} reload={reload} />}
+
+      {group.game === 'secret' && isOpen && participants.length >= 3 && <Exclusions token={token} view={view} reload={reload} />}
 
       <DrawPanel token={token} view={view} reload={reload} />
 
@@ -161,7 +164,9 @@ function Progress({ view }: { view: AdminView }) {
   const total = participants.length
   const revealed = participants.filter((p) => p.revealed).length
   const drawn = group.status === 'drawn'
-  const t = useCopy(copy).progress
+  const all = useCopy(copy)
+  const t = all.progress
+  const colors = group.game === 'colors'
   const steps = [
     { label: t.invite, done: total >= 3 || drawn },
     { label: t.draw, done: drawn },
@@ -175,7 +180,7 @@ function Progress({ view }: { view: AdminView }) {
     ? missing > 0
       ? t.inviteMore(missing)
       : t.ready
-    : t.notSeen(total - revealed, total)
+    : (colors ? all.colorsGame.notSeen : t.notSeen)(total - revealed, total)
 
   return (
     <section aria-label={t.label} className="rounded-card bg-bg-secondary p-5 sm:p-6">
