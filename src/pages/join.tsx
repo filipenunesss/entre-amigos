@@ -28,6 +28,12 @@ const copy = defineCopy({
       'Quem organiza sorteia, e cada pessoa tira uma cor diferente.',
       'Você leva um presente da sua cor para cada colega e ganha um de cada cor.',
     ],
+    wheelInvitedBy: (name: string | null) => (name ? `${name} te convidou para a roleta de jogos` : 'Você foi convidado para a roleta de jogos'),
+    wheelHowItWorks: [
+      'Você entra só com o seu nome.',
+      'Quem organiza gira a roleta com as ideias do grupo. Com a página aberta, você vê ao vivo.',
+      'Se cair em amigo secreto ou amigo das cores, o jogo continua pelo seu link.',
+    ],
     alreadyMembers: (names: string[]) => {
       const shown = names.slice(0, 2).join(', ')
       const extra = names.length > 2 ? ` e mais ${names.length - 2}` : ''
@@ -70,6 +76,12 @@ const copy = defineCopy({
       'Join with just your name.',
       'The organizer runs the draw, and everyone gets a different color.',
       'Bring a gift in your color for each person, and get one of every color.',
+    ],
+    wheelInvitedBy: (name: string | null) => (name ? `${name} invited you to the game wheel` : "You're invited to the game wheel"),
+    wheelHowItWorks: [
+      'Join with just your name.',
+      "The organizer spins the wheel with the group's ideas. Keep the page open to watch live.",
+      'If it lands on secret santa or color exchange, the game carries on through your link.',
     ],
     alreadyMembers: (names: string[]) => {
       if (names.length > 2) return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more are already in the group`
@@ -160,7 +172,8 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
   }
 
   const colors = group.game === 'colors'
-  const invitedBy = (colors ? t.colorsInvitedBy : t.invitedBy)(group.organizer_name)
+  const wheel = group.game === 'wheel'
+  const invitedBy = (wheel ? t.wheelInvitedBy : colors ? t.colorsInvitedBy : t.invitedBy)(group.organizer_name)
   const alreadyIn = saved.participant ?? saved.admin
 
   return (
@@ -245,7 +258,7 @@ function JoinContent({ inviteCode, group }: { inviteCode: string; group: GroupPr
             {t.howTitle}
           </h2>
           <ol className="mt-3 flex flex-col gap-3">
-            {(colors ? t.colorsHowItWorks : t.howItWorks).map((text, index) => {
+            {(wheel ? t.wheelHowItWorks : colors ? t.colorsHowItWorks : t.howItWorks).map((text, index) => {
               const Icon = howItWorksIcons[index] ?? Gift
               return (
                 <li key={text} className="flex items-start gap-3 text-subhead text-label-secondary">

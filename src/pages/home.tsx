@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { Emoji, type EmojiName } from '@/components/ui/emoji'
 import { GiftIcon } from '@/components/ui/gift-icon'
+import { WheelMark } from '@/components/features/wheel'
 import { pill } from '@/components/ui/pill'
 import { defineCopy } from '@/i18n/locale'
 import { useCopy } from '@/i18n/use-locale'
@@ -19,12 +20,13 @@ const showcase = preset('rainbow').slice(0, 3)
 
 const copy = defineCopy({
   pt: {
-    heroTitle: 'Amigo secreto e amigo das cores online',
-    heroText: 'Escolha o jogo, chame a turma e sorteie em poucos minutos. Sem cadastro, sem aplicativo.',
+    heroTitle: 'Sorteie a diversão da turma',
+    heroText: 'Amigo secreto, amigo das cores e roleta de jogos online. Chame a turma e sorteie em poucos minutos, sem cadastro e sem aplicativo.',
     gamesLabel: 'Jogos',
     games: {
       secret: { title: 'Amigo secreto', text: 'Cada um tira uma pessoa e só descobre quem tirou pelo próprio link.', cta: 'Jogar' },
       colors: { title: 'Amigo das cores', text: 'Cada um tira uma cor e leva um presente dessa cor para cada colega.', cta: 'Jogar' },
+      wheel: { title: 'Roleta de jogos', text: 'Coloque as ideias do grupo na roleta e deixe a sorte decidir o que vocês vão jogar.', cta: 'Jogar' },
     },
     yourGroups: 'Seus grupos',
     youOrganize: 'Você organiza',
@@ -38,12 +40,13 @@ const copy = defineCopy({
     join: 'Entrar',
   },
   en: {
-    heroTitle: 'Secret santa and color exchange online',
-    heroText: 'Pick the game, invite everyone and draw in minutes. No sign-up, no app.',
+    heroTitle: 'Draw the fun for your crew',
+    heroText: 'Secret santa, color exchange and a game wheel online. Invite everyone and draw in minutes, no sign-up and no app.',
     gamesLabel: 'Games',
     games: {
       secret: { title: 'Secret santa', text: 'Everyone draws a person and finds out who through their own link.', cta: 'Play' },
       colors: { title: 'Color exchange', text: 'Everyone draws a color and brings a gift in that color for each person.', cta: 'Play' },
+      wheel: { title: 'Game wheel', text: "Put the group's ideas on the wheel and let luck pick what you'll play.", cta: 'Play' },
     },
     yourGroups: 'Your groups',
     youOrganize: 'You organize',
@@ -114,6 +117,9 @@ export function HomePage() {
               <GiftIcon key={color.hex} hex={color.hex} className="size-8" />
             ))}
           </span>
+        </GameCard>
+        <GameCard game="wheel" emoji="dice" className="sm:col-span-2" {...t.games.wheel}>
+          <WheelMark className="size-8" />
         </GameCard>
       </section>
 
@@ -204,13 +210,14 @@ interface GameCardProps {
   text: string
   cta: string
   children: ReactNode
+  className?: string
 }
 
-function GameCard({ game, emoji, title, text, cta, children }: GameCardProps) {
+function GameCard({ game, emoji, title, text, cta, children, className = '' }: GameCardProps) {
   return (
     <Link
       to={paths.create(game)}
-      className="flex flex-col rounded-card bg-bg-secondary p-6 sm:p-7"
+      className={`flex flex-col rounded-card bg-bg-secondary p-6 sm:p-7 ${className}`}
     >
       <span className="inline-flex size-14 items-center justify-center rounded-[18px] bg-field text-[2rem] shadow-soft" aria-hidden>
         <Emoji name={emoji} />

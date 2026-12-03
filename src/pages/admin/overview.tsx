@@ -3,16 +3,28 @@ import { CalendarCheck, CalendarClock, Eye, Gift, Hourglass, KeyRound, Shuffle, 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
-import { runCleanup, type AdminStats, type Metric, type UpcomingGroup } from '@/lib/admin'
+import { gameKeys, runCleanup, type AdminGame, type AdminStats, type DayStats, type Metric, type UpcomingGroup } from '@/lib/admin'
+import { Emoji } from '@/components/ui/emoji'
 import { formatBudget } from '@/lib/format'
 import { BarChart } from './bar-chart'
 import { DevicesCard } from './devices-card'
+import { GamesCard } from './games-card'
+import { WheelCard } from './wheel-card'
 import { IconTile, ProgressRow, Segmented } from './ui'
-import { number, decimal, formatDay, type Tone, metrics, relativeDays, formatDateTime } from './utils'
+import { number, decimal, formatDay, type Tone, metrics, relativeDays, formatDateTime, games } from './utils'
 
 export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number; onCleanup: () => void }) {
   const [metric, setMetric] = useState<Metric>('groups_created')
+  const [chartGame, setChartGame] = useState<'all' | AdminGame>('all')
   const current = metrics.find((item) => item.key === metric) ?? metrics[0]!
+  const perGame = metric !== 'recoveries' && metric !== 'link_resets'
+  const chartData: DayStats[] =
+    chartGame === 'all' || !perGame
+      ? stats.days
+      : stats.days.map((day) => {
+          const value = day.by_game[chartGame]
+          return { ...day, groups_created: value?.groups_created ?? 0, participants_joined: value?.participants_joined ?? 0, draws: value?.draws ?? 0, reveals: value?.reveals ?? 0, spins: value?.spins ?? 0 }
+        })
   const sumInRange = (key: Metric) => stats.days.reduce((total, day) => total + day[key], 0)
   const { active } = stats
   const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
@@ -61,30 +73,49 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
         ))}
       </ul>
 
-      <Card title={`${current.title} por dia`} description={`Últimos ${days} dias, no horário de Brasília.`}>
-        <Segmented
-          label="Métrica"
-          options={metrics.map(({ key, label }) => ({ value: key, label }))}
-          value={metric}
-          onChange={(value) => setMetric(value as Metric)}
-          stretch
-        />
+      {stats.games.length > 0 && <GamesCard stats={stats.games} days={days} since={stats.game_since} />}
+
+      <Card
+        title={`${current.title} por dia`}
+        description={`Últimos ${days} dias, no horário de Brasília${chartGame !== 'all' && perGame ? ` · ${games[chartGame].label}` : ''}.`}
+      >
+        <div className="flex flex-col gap-2">
+          <Segmented
+            label="Métrica"
+            options={metrics.map(({ key, label }) => ({ value: key, label }))}
+            value={metric}
+            onChange={(value) => setMetric(value as Metric)}
+          />
+          {perGame && (
+            <Segmented
+              label="Jogo"
+              options={[{ value: 'all', label: 'Todos' }, ...gameKeys.map((game) => ({ value: game, label: games[game].short }))]}
+              value={chartGame}
+              onChange={(value) => setChartGame(value as 'all' | AdminGame)}
+              stretch
+            />
+          )}
+        </div>
         <div className="mt-5">
-          <BarChart data={stats.days} metric={metric} label={current.title} tone={current.tone} />
+          <BarChart data={chartData} metric={metric} label={current.title} tone={current.tone} />
         </div>
       </Card>
+
+      {stats.wheel && stats.wheel.groups + (stats.games.find((game) => game.game === 'wheel')?.total.groups_created ?? 0) > 0 && (
+        <WheelCard wheel={stats.wheel} stats={stats.games} days={days} />
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card title="Engajamento" description="Grupos que existem hoje no sistema.">
           <ul className="rounded-field bg-field shadow-soft">
             <ProgressRow icon={Shuffle} tone="pink" label="Grupos já sorteados" value={active.drawn} total={active.groups} />
-            <ProgressRow icon={Gift} tone="warm" label="Participantes com lista" value={active.wishlists} total={active.participants} />
-            <ProgressRow icon={Eye} tone="green" label="Já viram quem tiraram" value={active.revealed} total={active.drawn_participants} />
+            <ProgressRow icon={Gift} tone="warm" label="Com lista de desejos (amigo secreto)" value={active.wishlists} total={active.secret_participants || active.participants} />
+            <ProgressRow icon={Eye} tone="green" label="Já viram o resultado" value={active.revealed} total={active.drawn_participants} />
             <ProgressRow icon={CalendarCheck} tone="blue" label="Grupos com data da troca" value={active.with_date} total={active.groups} />
             <ProgressRow icon={KeyRound} tone="blue" label="Participantes com PIN" value={active.with_pin} total={active.participants} />
           </ul>
           <p className="mt-3 px-1 text-footnote text-label-tertiary">
-            {percent(active.revealed, active.drawn_participants)}% de quem participa de um grupo sorteado já descobriu quem tirou.
+            {percent(active.revealed, active.drawn_participants)}% de quem participa de um grupo sorteado já viu quem tirou ou a sua cor.
           </p>
         </Card>
 
@@ -144,7 +175,10 @@ function UpcomingCard({ groups }: { groups: UpcomingGroup[] }) {
                   <span className="py-1 text-headline leading-none font-semibold tabular-nums">{day}</span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-subhead font-semibold">{group.name}</p>
+                  <p className="flex items-center gap-1.5 text-subhead font-semibold">
+                    <Emoji name={games[group.game].emoji} className="text-[0.95rem]" />
+                    <span className="truncate">{group.name}</span>
+                  </p>
                   <p className="text-footnote text-label-secondary">
                     {relativeDays(group.event_date)} · {group.participants} {group.participants === 1 ? 'pessoa' : 'pessoas'}
                   </p>
@@ -154,7 +188,7 @@ function UpcomingCard({ groups }: { groups: UpcomingGroup[] }) {
                     group.status === 'drawn' ? 'bg-success-soft text-success' : 'bg-fill-strong text-label-secondary'
                   }`}
                 >
-                  {group.status === 'drawn' ? `${group.revealed}/${group.participants} viram` : 'Sem sorteio'}
+                  {group.status === 'drawn' ? `${group.revealed}/${group.participants} viram` : group.game === 'wheel' ? 'Roleta' : 'Sem sorteio'}
                 </span>
               </li>
             )

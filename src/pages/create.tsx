@@ -41,13 +41,22 @@ const copy = defineCopy({
           { word: 'Sorteie', text: 'Cada pessoa tira uma cor diferente. Na troca, todo mundo ganha um presente de cada cor.' },
         ],
       },
+      wheel: {
+        title: 'Roleta de jogos',
+        text: 'Coloque as ideias do grupo na roleta e deixe a sorte decidir o que vocês vão jogar.',
+        steps: [
+          { word: 'Crie', text: 'Dê um nome ao grupo e escolha a data do encontro. As opções da roleta você coloca no painel.' },
+          { word: 'Convide', text: 'Mande o link para a turma. Quem estiver com a página aberta vê a roleta girar ao vivo.' },
+          { word: 'Gire', text: 'Se cair em amigo secreto ou amigo das cores, o grupo já segue nele com as mesmas pessoas.' },
+        ],
+      },
     },
     howItWorks: 'Como funciona',
     createTitle: 'Criar o grupo',
     createDescription: 'É rapidinho. Depois é só chamar a turma.',
     yourName: 'Seu nome',
     yourNamePlaceholder: 'Exemplo: Sarah',
-    colorsNamePlaceholder: 'Exemplo: Filipe',
+    colorsNamePlaceholder: 'Exemplo: Levi',
     yourNameHint: 'Você será o organizador responsável pelo grupo e também participa do sorteio.',
     createButton: 'Criar grupo',
   },
@@ -72,20 +81,29 @@ const copy = defineCopy({
           { word: 'Draw', text: 'Everyone draws a different color. At the exchange, each person gets one gift of every color.' },
         ],
       },
+      wheel: {
+        title: 'Game wheel',
+        text: "Put the group's ideas on the wheel and let luck pick what you'll play.",
+        steps: [
+          { word: 'Create', text: 'Name the group and pick the meetup date. You add the wheel options in the panel.' },
+          { word: 'Invite', text: 'Send the link to everyone. Whoever has the page open watches the wheel spin live.' },
+          { word: 'Spin', text: 'If it lands on secret santa or color exchange, the group carries on in it with the same people.' },
+        ],
+      },
     },
     howItWorks: 'How it works',
     createTitle: 'Create the group',
     createDescription: "It's quick. Then just invite everyone.",
     yourName: 'Your name',
     yourNamePlaceholder: 'Example: Sarah',
-    colorsNamePlaceholder: 'Example: Marcus',
+    colorsNamePlaceholder: 'Example: Levi',
     yourNameHint: 'You’ll be the organizer in charge of the group and also take part in the draw.',
     createButton: 'Create group',
   },
 })
 
 function parseGame(value: string | null): Game {
-  return value === 'colors' ? 'colors' : 'secret'
+  return value === 'colors' || value === 'wheel' ? value : 'secret'
 }
 
 export function CreatePage() {
@@ -121,7 +139,7 @@ export function CreatePage() {
         name: parsed.data.name,
         organizerName: parsed.data.organizerName,
         eventDate: parsed.data.eventDate,
-        budgetCents: parsed.data.budget,
+        budgetCents: game === 'wheel' ? null : parsed.data.budget,
         notes: parsed.data.notes,
         game,
         colors: game === 'colors' ? preset('rainbow') : undefined,
@@ -143,7 +161,7 @@ export function CreatePage() {
           {t.back}
         </Link>
         <h1 className="mt-4 flex items-center gap-3 font-display text-large-title font-bold">
-          <Emoji name={game === 'colors' ? 'palette' : 'shush'} />
+          <Emoji name={game === 'colors' ? 'palette' : game === 'wheel' ? 'dice' : 'shush'} />
           {info.title}
         </h1>
         <p className="mt-2 max-w-xl text-body text-label-secondary">{info.text}</p>
@@ -182,7 +200,7 @@ export function CreatePage() {
             afterName={
               <Input
                 label={t.yourName}
-                placeholder={game === 'colors' ? t.colorsNamePlaceholder : t.yourNamePlaceholder}
+                placeholder={game === 'secret' ? t.yourNamePlaceholder : t.colorsNamePlaceholder}
                 value={organizerName}
                 onChange={(event) => {
                   setOrganizerName(event.target.value)

@@ -1,9 +1,31 @@
 import { z } from 'zod'
 import { rpc, type RpcResult } from '@/lib/supabase'
-import type { Game, PaletteColor } from '@/lib/colors'
+import type { AppGame, Game, PaletteColor } from '@/lib/colors'
+import type { Rarity } from '@/lib/wheel'
 
 const groupStatus = z.enum(['open', 'drawn'])
-const game = z.enum(['secret', 'colors']).catch('secret')
+const game = z.enum(['secret', 'colors', 'wheel']).catch('secret')
+const appGame = z.enum(['secret', 'colors'])
+const rarity = z.enum(['normal', 'hard', 'legendary']).catch('normal')
+
+const wheel = z
+  .object({
+    options: z.array(z.object({ id: z.string(), label: z.string().nullable(), game: appGame.nullable(), rarity: rarity.default('normal') })),
+    spin: z
+      .object({
+        id: z.string(),
+        label: z.string().nullable(),
+        game: appGame.nullable(),
+        rarity: rarity.default('normal'),
+        turn: z.number().nullable().default(null),
+        option_index: z.number(),
+        option_count: z.number(),
+        landing: z.number(),
+        created_at: z.string(),
+      })
+      .nullable(),
+  })
+  .default({ options: [], spin: null })
 
 const paletteColor = z.object({
   id: z.string(),
@@ -45,6 +67,7 @@ const adminView = z.object({
     status: groupStatus,
     drawn_at: z.string().nullable(),
     game,
+    live_channel: z.string().default(''),
   }),
   participants: z.array(
     z.object({
@@ -62,6 +85,7 @@ const adminView = z.object({
   ),
   exclusions: z.array(z.object({ a: z.string(), b: z.string() })),
   colors: z.array(paletteColor).default([]),
+  wheel,
 })
 
 const participantView = z.object({
@@ -73,6 +97,7 @@ const participantView = z.object({
     invite_code: z.string(),
     status: groupStatus,
     game,
+    live_channel: z.string().default(''),
     organizer_name: z.string().nullable(),
   }),
   me: z.object({
@@ -85,6 +110,7 @@ const participantView = z.object({
   }),
   participants: z.array(z.string()),
   color_reveal: colorReveal.nullable().default(null),
+  wheel,
 })
 
 const match = z.object({ name: z.string(), wishlist: z.string().nullable() })
@@ -96,6 +122,13 @@ export type ParticipantView = z.infer<typeof participantView>
 export type Match = z.infer<typeof match>
 export type GroupColor = z.infer<typeof paletteColor>
 export type ColorReveal = z.infer<typeof colorReveal>
+export type Wheel = z.infer<typeof wheel>
+export type WheelSpin = NonNullable<Wheel['spin']>
+export interface WheelOptionInput {
+  label: string | null
+  game: AppGame | null
+  rarity: Rarity
+}
 
 export class ApiError extends Error {}
 
@@ -152,6 +185,14 @@ export const api = {
 
   saveColors: (adminToken: string, colors: PaletteColor[]) =>
     call(rpc('save_colors', { p_admin_token: adminToken, p_colors: paletteArgs(colors) })),
+
+  saveWheelOptions: (adminToken: string, options: WheelOptionInput[]) =>
+    call(rpc('save_wheel_options', { p_admin_token: adminToken, p_options: options })),
+
+  spinWheel: (adminToken: string) => call(rpc('spin_wheel', { p_admin_token: adminToken }), wheel),
+
+  continueWithGame: (adminToken: string, colors?: PaletteColor[]) =>
+    call(rpc('continue_with_game', { p_admin_token: adminToken, p_colors: colors ? paletteArgs(colors) : undefined })),
 
   revealColor: (token: string) => call(rpc('reveal_color', { p_token: token }), colorReveal),
 

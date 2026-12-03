@@ -111,39 +111,45 @@ function groupDetails(group: GroupInfo, locale: Locale, perGift = false) {
 
 export function shareMessages(locale: Locale, game: Game = 'secret') {
   const colors = game === 'colors'
+  const wheel = game === 'wheel'
+  const noWishlist = game !== 'secret'
   if (locale === 'en') {
-    const label = colors ? 'color exchange' : 'secret santa'
-    const reveal = colors ? 'see your color' : 'see who you drew'
+    const label = wheel ? 'game wheel' : colors ? 'color exchange' : 'secret santa'
+    const reveal = wheel ? 'watch the wheel spin' : colors ? 'see your color' : 'see who you drew'
     return {
       invite: (group: GroupInfo, code: string) => {
         const details = groupDetails(group, locale, colors)
-        return `You're invited to the ${label} "${group.name}"${details ? ` (${details})` : ''}. ${colors ? 'Join through the link' : 'Join through the link and write your wishlist'}: ${links.invite(code)}`
+        const call = wheel ? 'Join through the link and watch the wheel pick the game' : noWishlist ? 'Join through the link' : 'Join through the link and write your wishlist'
+        return `You're invited to the ${label} "${group.name}"${details ? ` (${details})` : ''}. ${call}: ${links.invite(code)}`
       },
       personalLink: (groupName: string, personName: string, token: string) =>
         `${personName}, this is your personal link for the ${label} "${groupName}". Keep it: it's how you'll ${reveal}. ${links.participant(token)}`,
       claimLink: (groupName: string, personName: string, claimToken: string, drawn: boolean) =>
         drawn
           ? `${personName}, the draw for the ${label} "${groupName}" is done! Open this link to ${reveal}. It works only once and then becomes your personal link: ${links.claim(claimToken)}`
-          : `${personName}, you're in the ${label} "${groupName}". Open this link to join${colors ? '' : ' and write your wishlist'}. It works only once and then becomes your personal link: ${links.claim(claimToken)}`,
+          : `${personName}, you're in the ${label} "${groupName}". Open this link to join${noWishlist ? '' : ' and write your wishlist'}. It works only once and then becomes your personal link: ${links.claim(claimToken)}`,
       organizerLink: (groupName: string, token: string) =>
         `Organizer panel link for the ${label} "${groupName}" (do not share): ${links.organizer(token)}`,
     }
   }
-  const label = colors ? 'amigo das cores' : 'amigo secreto'
-  const reveal = colors ? 'ver sua cor' : 'ver quem tirou'
-  const revealDrawn = colors ? 'ver sua cor' : 'ver quem você tirou'
+  const label = wheel ? 'roleta de jogos' : colors ? 'amigo das cores' : 'amigo secreto'
+  const the = wheel ? 'a' : 'o'
+  const of = wheel ? 'da' : 'do'
+  const reveal = wheel ? 'ver a roleta girar' : colors ? 'ver sua cor' : 'ver quem tirou'
+  const revealDrawn = wheel ? 'ver a roleta girar' : colors ? 'ver sua cor' : 'ver quem você tirou'
   return {
     invite: (group: GroupInfo, code: string) => {
       const details = groupDetails(group, locale, colors)
-      return `Você foi convidado para o ${label} "${group.name}"${details ? ` (${details})` : ''}. ${colors ? 'Entre pelo link para participar' : 'Entre pelo link e escreva sua lista de desejos'}: ${links.invite(code)}`
+      const call = wheel ? 'Entre pelo link e veja a roleta escolher o jogo' : noWishlist ? 'Entre pelo link para participar' : 'Entre pelo link e escreva sua lista de desejos'
+      return `Você foi convidado para ${the} ${label} "${group.name}"${details ? ` (${details})` : ''}. ${call}: ${links.invite(code)}`
     },
     personalLink: (groupName: string, personName: string, token: string) =>
-      `${personName}, este é o seu link pessoal do ${label} "${groupName}". Guarde-o: é por ele que você vai ${reveal}. ${links.participant(token)}`,
+      `${personName}, este é o seu link pessoal ${of} ${label} "${groupName}". Guarde-o: é por ele que você vai ${reveal}. ${links.participant(token)}`,
     claimLink: (groupName: string, personName: string, claimToken: string, drawn: boolean) =>
       drawn
-        ? `${personName}, o sorteio do ${label} "${groupName}" já foi feito! Abra este link para ${revealDrawn}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`
-        : `${personName}, você está no ${label} "${groupName}". Abra este link para entrar${colors ? '' : ' e escrever sua lista de desejos'}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`,
+        ? `${personName}, o sorteio ${of} ${label} "${groupName}" já foi feito! Abra este link para ${revealDrawn}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`
+        : `${personName}, você está ${wheel ? 'na' : 'no'} ${label} "${groupName}". Abra este link para entrar${noWishlist ? '' : ' e escrever sua lista de desejos'}. Ele funciona uma única vez e depois vira o seu link pessoal: ${links.claim(claimToken)}`,
     organizerLink: (groupName: string, token: string) =>
-      `Link do painel do ${label} "${groupName}" (não compartilhe): ${links.organizer(token)}`,
+      `Link do painel ${of} ${label} "${groupName}" (não compartilhe): ${links.organizer(token)}`,
   }
 }

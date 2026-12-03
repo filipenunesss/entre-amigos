@@ -19,9 +19,12 @@ import { DeleteGroup } from './delete-group'
 import { DrawPanel } from './draw-panel'
 import { EditGroup } from './edit-group'
 import { Colors } from './colors'
+import { WheelPanel } from './wheel'
+import { FoodWheel } from '@/components/features/food-wheel'
 import { Exclusions } from './exclusions'
 import { Participants } from './participants'
 import { PrivateAccess } from './private-access'
+import { PinReminder } from './pin-reminder'
 import { pill } from '@/components/ui/pill'
 
 export function OrganizerPage() {
@@ -91,7 +94,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
       <section>
         {organizerName ? (
           <p className="text-subhead font-medium">
-            {t.hello} <strong className="font-semibold text-accent">{organizerName}</strong>
+            <span className="font-normal">{t.hello}</span> <strong className="font-semibold text-accent">{organizerName}</strong>
           </p>
         ) : (
           <p className="text-subhead font-medium text-accent">{t.eyebrow}</p>
@@ -125,7 +128,7 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
         />
       )}
 
-      <Progress view={view} />
+      {group.game !== 'wheel' && <Progress view={view} />}
 
       {isOpen && (
         <Card title={justCreated ? t.createdTitle : t.inviteTitle} description={t.inviteDescription}>
@@ -146,13 +149,18 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
 
       {showAdminLink && <PrivateAccess token={token} />}
 
+      <PinReminder view={view} />
+
+      {group.game === 'wheel' && <WheelPanel token={token} view={view} reload={reload} />}
+      {group.game === 'wheel' && <FoodWheel groupKey={token} />}
+
       <Participants token={token} view={view} reload={reload} />
 
       {group.game === 'colors' && (isOpen || group.status === 'drawn') && <Colors token={token} view={view} reload={reload} />}
 
       {group.game === 'secret' && isOpen && participants.length >= 3 && <Exclusions token={token} view={view} reload={reload} />}
 
-      <DrawPanel token={token} view={view} reload={reload} />
+      {group.game !== 'wheel' && <DrawPanel token={token} view={view} reload={reload} />}
 
       <DeleteGroup token={token} groupName={group.name} inviteCode={group.invite_code} />
     </div>

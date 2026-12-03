@@ -40,6 +40,13 @@ const en: Record<string, string> = {
   'A paleta tem cores repetidas': 'The palette has repeated colors',
   'Paleta inválida': 'Invalid palette',
   'Este grupo não é de amigo das cores': 'This group is not a color exchange',
+  'Este grupo não é de roleta': 'This group is not a game wheel',
+  'A roleta precisa de pelo menos 2 opções': 'The wheel needs at least 2 options',
+  'A roleta pode ter no máximo 12 opções': 'The wheel can have at most 12 options',
+  'A roleta tem opções repetidas': 'The wheel has repeated options',
+  'Opções inválidas': 'Invalid options',
+  'A roleta não caiu em um jogo do entramigos': 'The wheel did not land on an entramigos game',
+  'A roleta não tem sorteio de pessoas. Gire a roleta para escolher o jogo': 'The wheel has no person draw. Spin the wheel to pick the game',
 }
 
 export function translateError(message: string, locale: Locale) {

@@ -28,6 +28,7 @@ export function Participants({ token, view, reload }: ContentProps) {
   const t = all.participants
   const c = all.colorsGame
   const colors = group.game === 'colors'
+  const noWishlist = group.game !== 'secret'
   const share = shareMessages(locale, view.group.game)
 
   async function handleAdd(event: FormEvent) {
@@ -97,9 +98,9 @@ export function Participants({ token, view, reload }: ContentProps) {
 
   return (
     <Card title={t.title}>
-      {(!colors || !isOpen) && (
+      {(!noWishlist || !isOpen) && (
       <ul className="mb-4 rounded-field bg-field shadow-soft">
-        {!colors && <Stat label={t.wishlists} value={withWishlist} total={participants.length} icon={Gift} tone="bg-gradient-to-br from-[#ff5c5c] to-[#ff9f0a]" />}
+        {!noWishlist && <Stat label={t.wishlists} value={withWishlist} total={participants.length} icon={Gift} tone="bg-gradient-to-br from-[#ff5c5c] to-[#ff9f0a]" />}
         {!isOpen && <Stat label={colors ? c.seen : t.seen} value={revealed} total={participants.length} icon={Eye} tone="bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6]" />}
       </ul>
       )}
@@ -113,7 +114,7 @@ export function Participants({ token, view, reload }: ContentProps) {
                 {participant.is_organizer && <span className="ml-2 text-footnote font-normal text-label-secondary">{t.you}</span>}
               </p>
               <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
-                {!colors && (
+                {!noWishlist && (
                   <span className="inline-flex items-center gap-1">
                     {participant.has_wishlist ? <Check className="size-3.5 text-success" aria-hidden /> : <X className="size-3.5" aria-hidden />}
                     {participant.has_wishlist ? t.hasWishlist : t.noWishlist}
@@ -142,13 +143,13 @@ export function Participants({ token, view, reload }: ContentProps) {
             {participant.is_organizer && participant.access_token && (
               <Link
                 to={paths.participant(participant.access_token)}
-                title={colors ? c.myPageLabel : t.wishlistLabel}
+                title={noWishlist ? c.myPageLabel : t.wishlistLabel}
                 className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-4 whitespace-nowrap sm:min-h-10 sm:w-auto sm:shrink-0 sm:px-3.5 text-subhead font-medium transition ${
-                  participant.has_wishlist || colors ? 'bg-fill-strong text-label hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-white hover:bg-accent-hover'
+                  participant.has_wishlist || noWishlist ? 'bg-fill-strong text-label hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-white hover:bg-accent-hover'
                 }`}
               >
                 <Gift className="size-4" aria-hidden />
-                {colors ? c.openMyPage : participant.has_wishlist ? t.editWishlist : t.makeWishlist}
+                {noWishlist ? c.openMyPage : participant.has_wishlist ? t.editWishlist : t.makeWishlist}
               </Link>
             )}
             {participant.claim_token && (

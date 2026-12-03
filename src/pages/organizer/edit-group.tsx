@@ -54,6 +54,7 @@ export function EditGroup({ token, view, onSaved }: { token: string; view: Admin
     <Card title={t.editTitle}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <GroupFormFields
+          game={view.group.game}
           values={values}
           errors={errors}
           restrictPastDates={false}

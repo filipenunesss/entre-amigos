@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, Hourglass, LoaderCircle, Search, Trash2, Users } from 'lucide-react'
+import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, Hourglass, LoaderCircle, RotateCw, Search, Trash2, Users } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
-import { deleteGroup, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GroupFilter, type GroupSort } from '@/lib/admin'
+import { deleteGroup, gameKeys, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
+import { Emoji } from '@/components/ui/emoji'
 import { formatBudget, links } from '@/lib/format'
 import { Segmented } from './ui'
-import { number, formatDay, todayBr, daysUntil, relativeDays } from './utils'
+import { number, formatDay, todayBr, daysUntil, relativeDays, games } from './utils'
 import { pill } from '@/components/ui/pill'
 
 const filters: { value: GroupFilter; label: string }[] = [
@@ -24,6 +25,8 @@ const sorts: { value: GroupSort; label: string }[] = [
   { value: 'expiring', label: 'Apagam primeiro' },
 ]
 
+const gameFilters: { value: GameFilter; label: string }[] = [{ value: 'all', label: 'Todos' }, ...gameKeys.map((game) => ({ value: game, label: games[game].short }))]
+
 type GroupsResult = { key: string; groups: AdminGroup[]; total: number; error: boolean }
 
 function csvCell(value: string | number | null) {
@@ -37,6 +40,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<GroupFilter>('all')
   const [sort, setSort] = useState<GroupSort>('recent')
+  const [game, setGame] = useState<GameFilter>('all')
   const [result, setResult] = useState<GroupsResult | null>(null)
   const cache = useRef(new Map<string, GroupsResult>())
   const [loadingMore, setLoadingMore] = useState(false)
@@ -49,7 +53,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     return () => window.clearTimeout(timer)
   }, [search])
 
-  const key = `${filter}:${sort}:${query}`
+  const key = `${filter}:${sort}:${game}:${query}`
   const loading = result === null
   const searching = !loading && (result.key !== key || search.trim() !== query)
   const groups = result?.groups ?? []
@@ -64,7 +68,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     let active = true
     const cached = cache.current.get(key)
     if (cached) setResult(cached)
-    listGroups(query, filter, sort, 0).then(
+    listGroups(query, filter, sort, game, 0).then(
       (page) => active && store({ key, groups: page.groups, total: page.total, error: false }),
       () => {
         if (!active) return
@@ -75,12 +79,12 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     return () => {
       active = false
     }
-  }, [key, query, filter, sort, toast])
+  }, [key, query, filter, sort, game, toast])
 
   async function loadMore() {
     setLoadingMore(true)
     try {
-      const page = await listGroups(query, filter, sort, groups.length)
+      const page = await listGroups(query, filter, sort, game, groups.length)
       if (result?.key === key) store({ ...result, groups: [...result.groups, ...page.groups], total: page.total })
     } catch {
       toast('Não foi possível carregar mais grupos.')
@@ -92,14 +96,16 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   async function exportCsv() {
     setExporting(true)
     try {
-      const all = await listAllGroups(query, filter, sort)
-      const header = ['Nome', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Apagado em']
+      const all = await listAllGroups(query, filter, sort, game)
+      const header = ['Nome', 'Jogo', 'Veio da roleta', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Cores', 'Opções da roleta', 'Giros', 'Apagado em']
       const rows = all.map((group) => [
         group.name,
+        games[group.game].label,
+        group.from_wheel ? 'Sim' : 'Não',
         group.organizer,
         group.participant_names.join(', '),
         group.invite_code,
-        group.status === 'drawn' ? 'Sorteado' : 'Aguardando sorteio',
+        group.game === 'wheel' ? 'Roleta' : group.status === 'drawn' ? 'Sorteado' : 'Aguardando sorteio',
         group.created_at.slice(0, 10),
         group.drawn_at?.slice(0, 10) ?? null,
         group.event_date,
@@ -108,6 +114,9 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
         group.wishlists,
         group.revealed,
         group.pins,
+        group.game === 'colors' ? group.colors : null,
+        group.wheel_options || null,
+        group.wheel_spins || null,
         group.expires_on,
       ])
       const csv = [header, ...rows].map((row) => row.map(csvCell).join(';')).join('\n')
@@ -159,7 +168,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   return (
     <Card
       title="Grupos"
-      description="Nome, código, organizador e participantes de cada grupo. Listas de desejos e resultados do sorteio não aparecem aqui."
+      description="Jogo, nome, código, organizador e participantes de cada grupo. Listas de desejos, cores sorteadas e opções da roleta não aparecem aqui."
       action={
         <button
           type="button"
@@ -189,6 +198,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Jogo" options={gameFilters} value={game} onChange={(value) => setGame(value as GameFilter)} stretch />
           <Segmented label="Situação" options={filters} value={filter} onChange={(value) => setFilter(value as GroupFilter)} stretch />
           <label className="relative sm:ml-auto">
             <span className="sr-only">Ordenar</span>
@@ -273,6 +283,8 @@ interface GroupRowProps {
 
 function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onDelete }: GroupRowProps) {
   const drawn = group.status === 'drawn'
+  const wheel = group.game === 'wheel'
+  const secret = group.game === 'secret'
   const expiresSoon = daysUntil(group.expires_on) <= 14
   const detailId = `group-${group.id}`
   const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-footnote font-semibold transition active:scale-[0.97]'
@@ -281,13 +293,16 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
     formatDay(iso, iso.slice(0, 4) === todayBr().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 
   const details: { label: string; value: string; hint?: string }[] = [
+    { label: 'Jogo', value: games[group.game].label, hint: group.from_wheel ? 'veio da roleta' : undefined },
     { label: 'Organizador', value: group.organizer ?? '—' },
     { label: 'Criado', value: fullDate(group.created_at.slice(0, 10)) },
-    { label: 'Sorteado', value: group.drawn_at ? fullDate(group.drawn_at.slice(0, 10)) : '—' },
+    ...(wheel ? [] : [{ label: 'Sorteado', value: group.drawn_at ? fullDate(group.drawn_at.slice(0, 10)) : '—' }]),
     { label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined },
-    { label: 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' },
-    { label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` },
-    { label: 'Já viram', value: drawn ? `${group.revealed} de ${group.participants}` : '—' },
+    ...(wheel ? [] : [{ label: group.game === 'colors' ? 'Valor por presente' : 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' }]),
+    ...(secret ? [{ label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` }] : []),
+    ...(group.game === 'colors' ? [{ label: 'Cores na paleta', value: number.format(group.colors) }] : []),
+    ...(wheel || group.wheel_options ? [{ label: 'Opções da roleta', value: number.format(group.wheel_options), hint: `${number.format(group.wheel_spins)} ${group.wheel_spins === 1 ? 'giro' : 'giros'}` }] : []),
+    ...(wheel ? [] : [{ label: 'Já viram', value: drawn ? `${group.revealed} de ${group.participants}` : '—' }]),
     { label: 'Com PIN', value: `${group.pins} de ${group.participants}` },
     { label: 'Apagado em', value: fullDate(group.expires_on), hint: relativeDays(group.expires_on) },
   ]
@@ -303,7 +318,10 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
       >
         <Avatar name={group.name} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-headline font-semibold">{group.name}</span>
+          <span className="flex items-center gap-1.5 text-headline font-semibold">
+            <Emoji name={games[group.game].emoji} className="text-[1.05rem]" />
+            <span className="truncate">{group.name}</span>
+          </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-footnote text-label-secondary">
             {group.organizer && <span className="max-w-40 truncate">por {group.organizer}</span>}
             <span className="font-mono tracking-wide">{group.invite_code}</span>
@@ -311,10 +329,17 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
               <Users className="size-3.5" aria-hidden />
               {group.participants}
             </span>
-            <span className={`inline-flex items-center gap-1 ${drawn ? 'text-success' : ''}`}>
-              {drawn ? <Check className="size-3.5" aria-hidden /> : <CalendarCheck className="size-3.5" aria-hidden />}
-              {drawn ? `Sorteado · ${group.revealed}/${group.participants} viram` : 'Aguardando sorteio'}
-            </span>
+            {wheel ? (
+              <span className="inline-flex items-center gap-1">
+                <RotateCw className="size-3.5" aria-hidden />
+                {group.wheel_spins ? `${number.format(group.wheel_spins)} ${group.wheel_spins === 1 ? 'giro' : 'giros'}` : 'Ainda não girou'}
+              </span>
+            ) : (
+              <span className={`inline-flex items-center gap-1 ${drawn ? 'text-success' : ''}`}>
+                {drawn ? <Check className="size-3.5" aria-hidden /> : <CalendarCheck className="size-3.5" aria-hidden />}
+                {drawn ? `Sorteado · ${group.revealed}/${group.participants} viram` : 'Aguardando sorteio'}
+              </span>
+            )}
             {expiresSoon && (
               <span className="inline-flex items-center gap-1 text-danger">
                 <Hourglass className="size-3.5" aria-hidden />

@@ -6,7 +6,7 @@ export interface CalendarGroup {
   budget_cents: number | null
   notes: string | null
   invite_code: string
-  game?: 'secret' | 'colors'
+  game?: 'secret' | 'colors' | 'wheel'
 }
 
 export type CalendarLang = 'pt' | 'en'
@@ -58,6 +58,9 @@ const text = {
     colorsBudget: (value: string) => `Até ${value} por presente`,
     colorsFooter: (link: string) => `Seu link pessoal, para ver sua cor e as cores da turma:\n${link}`,
     colorsReminder: (name: string) => `Amanhã é a troca do amigo das cores ${name}`,
+    wheelSummary: (name: string) => `Roleta de jogos: ${name}`,
+    wheelFooter: (link: string) => `Seu link pessoal, para ver a roleta e jogar o que ela escolher:\n${link}`,
+    wheelReminder: (name: string) => `Amanhã é o encontro ${name}`,
   },
   en: {
     summary: (name: string) => `Secret santa: ${name}`,
@@ -68,18 +71,22 @@ const text = {
     colorsBudget: (value: string) => `Up to ${value} per gift`,
     colorsFooter: (link: string) => `Your personal link, to see your color and everyone else's:\n${link}`,
     colorsReminder: (name: string) => `Tomorrow is the gift exchange for ${name}`,
+    wheelSummary: (name: string) => `Game wheel: ${name}`,
+    wheelFooter: (link: string) => `Your personal link, to watch the wheel and play the game it picks:\n${link}`,
+    wheelReminder: (name: string) => `Tomorrow is the meetup for ${name}`,
   },
 }
 
 export function buildCalendar(group: CalendarGroup, link: string, lang: CalendarLang, now = new Date()) {
   const t = text[lang]
   const colors = group.game === 'colors'
-  const summary = colors ? t.colorsSummary : t.summary
-  const reminder = colors ? t.colorsReminder : t.reminder
+  const wheel = group.game === 'wheel'
+  const summary = wheel ? t.wheelSummary : colors ? t.colorsSummary : t.summary
+  const reminder = wheel ? t.wheelReminder : colors ? t.colorsReminder : t.reminder
   const description = [
     group.budget_cents !== null && (colors ? t.colorsBudget : t.budget)(formatBudget(group.budget_cents)),
     group.notes,
-    (colors ? t.colorsFooter : t.footer)(link),
+    (wheel ? t.wheelFooter : colors ? t.colorsFooter : t.footer)(link),
   ]
     .filter(Boolean)
     .join('\n\n')

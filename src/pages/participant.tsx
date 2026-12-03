@@ -22,6 +22,8 @@ import { defineCopy } from '@/i18n/locale'
 import { useCopy, useErrorText, useLocale } from '@/i18n/use-locale'
 import { pill } from '@/components/ui/pill'
 import { ColorReveal } from './participant-colors'
+import { WheelView } from './participant-wheel'
+import { FoodWheel } from '@/components/features/food-wheel'
 
 const copy = defineCopy({
   pt: {
@@ -80,6 +82,7 @@ const copy = defineCopy({
     openAdminPanel: 'Abrir painel do organizador',
     addToCalendar: 'Adicionar à agenda',
     colorsJoinedDescription: 'Guarde este link: é por ele que você vai ver sua cor. Mande para você mesmo no WhatsApp para não perder.',
+    wheelJoinedDescription: 'Guarde este link: é por ele que você vai ver a roleta e jogar o que ela escolher. Mande para você mesmo no WhatsApp para não perder.',
     colorsWaitingText: (organizer: string | null) =>
       `Quando ${organizer ?? 'quem organiza'} fizer o sorteio, volte a este link para descobrir a sua cor e as cores da turma.`,
   },
@@ -139,6 +142,7 @@ const copy = defineCopy({
     openAdminPanel: 'Open organizer panel',
     addToCalendar: 'Add to calendar',
     colorsJoinedDescription: "Keep this link: it's how you'll see your color. Send it to yourself on WhatsApp so you don't lose it.",
+    wheelJoinedDescription: "Keep this link: it's where you'll watch the wheel and play the chosen game. Send it to yourself on WhatsApp so you don't lose it.",
     colorsWaitingText: (organizer: string | null) =>
       `Once ${organizer ?? 'the organizer'} runs the draw, come back to this link to find out your color and everyone else's.`,
   },
@@ -163,17 +167,19 @@ export function ParticipantPage() {
   if (view.status === 'loading') return <LoadingState />
   if (view.status === 'error') return <ErrorState message={view.error} onRetry={view.reload} />
 
-  return <ParticipantContent token={token} view={view.data} />
+  return <ParticipantContent token={token} view={view.data} reload={view.reload} />
 }
 
-function ParticipantContent({ token, view }: { token: string; view: ParticipantView }) {
+function ParticipantContent({ token, view, reload }: { token: string; view: ParticipantView; reload: () => Promise<void> }) {
   const location = useLocation()
-  const state = location.state as { justJoined?: boolean; focusReveal?: boolean } | null
+  const state = location.state as { justJoined?: boolean; focusReveal?: boolean; focusPin?: boolean } | null
   const justJoined = state?.justJoined === true
   const focusReveal = state?.focusReveal === true
+  const focusPin = state?.focusPin === true
   const { group, me } = view
   const isOpen = group.status === 'open'
   const colors = group.game === 'colors'
+  const wheel = group.game === 'wheel'
   const organizer = group.organizer_name && !me.is_organizer ? group.organizer_name : null
   const t = useCopy(copy)
   const { locale } = useLocale()
@@ -183,7 +189,7 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
     <div className="flex flex-col gap-6">
       <section>
         <p className="text-subhead font-medium">
-          {t.hello} <strong className="font-semibold text-accent">{me.name}</strong>
+          <span className="font-normal">{t.hello}</span> <strong className="font-semibold text-accent">{me.name}</strong>
         </p>
         <h1 className="mt-1 font-display text-large-title font-bold">{group.name}</h1>
         {organizer && <p className="mt-1 text-subhead text-label-secondary">{t.organizedBy(organizer)}</p>}
@@ -207,12 +213,17 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
       </section>
 
       {justJoined && (
-        <Card title={t.joinedTitle} description={colors ? t.colorsJoinedDescription : t.joinedDescription}>
+        <Card title={t.joinedTitle} description={wheel ? t.wheelJoinedDescription : colors ? t.colorsJoinedDescription : t.joinedDescription}>
           <ShareButtons link={links.participant(token)} message={messages.personalLink(group.name, me.name, token)} copyLabel={t.copyMyLink} />
         </Card>
       )}
 
-      {isOpen ? (
+      {wheel ? (
+        <>
+          <WheelView token={token} channel={group.live_channel} wheel={view.wheel} organizer={organizer} reload={reload} />
+          <FoodWheel groupKey={token} />
+        </>
+      ) : isOpen ? (
         <section className="flex items-start gap-4 rounded-card bg-bg-secondary p-5 sm:p-6">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Hourglass className="size-5" aria-hidden />
@@ -237,9 +248,9 @@ function ParticipantContent({ token, view }: { token: string; view: ParticipantV
         />
       )}
 
-      {!colors && <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />}
+      {group.game === 'secret' && <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />}
 
-      <PinCard token={token} hasPin={me.has_pin} inviteCode={group.invite_code} name={me.name} />
+      <PinCard token={token} hasPin={me.has_pin} inviteCode={group.invite_code} name={me.name} focus={focusPin} />
 
       <Card title={t.participantsTitle} description={t.participantsCount(view.participants.length)}>
         <ul className="flex flex-wrap gap-2">
@@ -428,7 +439,7 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
   )
 }
 
-function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: boolean; inviteCode: string; name: string }) {
+function PinCard({ token, hasPin, inviteCode, name, focus }: { token: string; hasPin: boolean; inviteCode: string; name: string; focus: boolean }) {
   const t = useCopy(copy).pin
   const [saved, setSaved] = useState(hasPin)
   const [editing, setEditing] = useState(!hasPin)
@@ -437,6 +448,15 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [showPin, setShowPin] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!focus || !section) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    section.querySelector('input')?.focus({ preventScroll: true })
+  }, [focus])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -460,7 +480,7 @@ function PinCard({ token, hasPin, inviteCode, name }: { token: string; hasPin: b
   }
 
   return (
-    <section className="rounded-card bg-bg-secondary p-5 sm:p-6">
+    <section ref={sectionRef} className="rounded-card bg-bg-secondary p-5 sm:p-6">
       <div>
         <h2 className="text-headline font-semibold">{saved ? t.savedTitle : t.title}</h2>
         <p className="mt-0.5 text-subhead text-label-secondary">{saved ? t.savedText(inviteCode, name) : t.text}</p>

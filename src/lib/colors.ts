@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/locale'
 
-export type Game = 'secret' | 'colors'
+export type Game = 'secret' | 'colors' | 'wheel'
+export type AppGame = 'secret' | 'colors'
 
 export interface PaletteColor {
   key: string | null

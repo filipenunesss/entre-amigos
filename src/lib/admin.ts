@@ -11,6 +11,18 @@ export const adminClient = createClient(import.meta.env.VITE_SUPABASE_URL, impor
   },
 })
 
+export const gameKeys = ['secret', 'colors', 'wheel'] as const
+export type AdminGame = (typeof gameKeys)[number]
+const gameKey = z.enum(gameKeys)
+
+const gameDay = z.object({
+  groups_created: z.number().default(0),
+  participants_joined: z.number().default(0),
+  draws: z.number().default(0),
+  reveals: z.number().default(0),
+  spins: z.number().default(0),
+})
+
 const day = z.object({
   day: z.string(),
   groups_created: z.number(),
@@ -19,6 +31,45 @@ const day = z.object({
   reveals: z.number(),
   recoveries: z.number().default(0),
   link_resets: z.number().default(0),
+  spins: z.number().default(0),
+  by_game: z.partialRecord(gameKey, gameDay).default({}),
+})
+
+const gameSums = z.object({
+  groups_created: z.number(),
+  participants_joined: z.number(),
+  draws: z.number(),
+  reveals: z.number(),
+  spins: z.number(),
+  hard_hits: z.number().default(0),
+  legendary_hits: z.number().default(0),
+  from_wheel: z.number().default(0),
+})
+
+const gameStats = z.object({
+  game: gameKey,
+  period: gameSums,
+  previous: gameSums.pick({ groups_created: true, participants_joined: true, draws: true, reveals: true, spins: true }),
+  total: gameSums,
+  active: z.object({
+    groups: z.number(),
+    open: z.number(),
+    drawn: z.number(),
+    participants: z.number(),
+    drawn_participants: z.number(),
+    revealed: z.number(),
+    avg_group_size: z.number(),
+  }),
+})
+
+const wheelStats = z.object({
+  groups: z.number(),
+  spun: z.number(),
+  avg_options: z.number(),
+  with_rarity: z.number(),
+  with_custom: z.number(),
+  with_app_games: z.number(),
+  rarity_options: z.object({ normal: z.number(), hard: z.number(), legendary: z.number() }),
 })
 
 const sums = z.object({
@@ -35,6 +86,7 @@ const upcoming = z.object({
   name: z.string(),
   event_date: z.string(),
   status: z.enum(['open', 'drawn']),
+  game: gameKey.catch('secret'),
   participants: z.number(),
   revealed: z.number(),
 })
@@ -55,6 +107,7 @@ const stats = z.object({
     drawn: z.number(),
     participants: z.number(),
     wishlists: z.number(),
+    secret_participants: z.number().default(0),
     revealed: z.number(),
     with_pin: z.number().default(0),
     drawn_participants: z.number(),
@@ -67,13 +120,18 @@ const stats = z.object({
   cleanup: z.object({ last_run: z.string().nullable(), last_status: z.string().nullable() }),
   days: z.array(day),
   devices: z.array(device).default([]),
+  games: z.array(gameStats).default([]),
+  game_since: z.string().nullable().default(null),
+  wheel: wheelStats.nullable().default(null),
 })
 
 export type AdminStats = z.infer<typeof stats>
 export type DayStats = z.infer<typeof day>
 export type DeviceStat = z.infer<typeof device>
 export type UpcomingGroup = z.infer<typeof upcoming>
-export type Metric = Exclude<keyof DayStats, 'day'>
+export type Metric = Exclude<keyof DayStats, 'day' | 'by_game'>
+export type GameStats = z.infer<typeof gameStats>
+export type WheelStats = z.infer<typeof wheelStats>
 
 const EMAIL_KEY = 'entramigos:admin-email'
 
@@ -121,6 +179,7 @@ const adminGroup = z.object({
   name: z.string(),
   invite_code: z.string(),
   status: z.enum(['open', 'drawn']),
+  game: gameKey.catch('secret'),
   event_date: z.string().nullable(),
   budget_cents: z.number().nullable(),
   created_at: z.string(),
@@ -130,6 +189,10 @@ const adminGroup = z.object({
   wishlists: z.number(),
   revealed: z.number(),
   pins: z.number().default(0),
+  wheel_options: z.number().default(0),
+  wheel_spins: z.number().default(0),
+  colors: z.number().default(0),
+  from_wheel: z.boolean().default(false),
   organizer: z.string().nullable().default(null),
   participant_names: z.array(z.string()).default([]),
 })
@@ -139,16 +202,18 @@ const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })
 export type AdminGroup = z.infer<typeof adminGroup>
 export type GroupFilter = 'all' | 'open' | 'drawn' | 'expiring'
 export type GroupSort = 'recent' | 'exchange' | 'size' | 'expiring'
+export type GameFilter = 'all' | AdminGame
 
 export const GROUPS_PAGE = 20
 
-export async function listGroups(search: string, filter: GroupFilter, sort: GroupSort, offset: number, limit = GROUPS_PAGE) {
+export async function listGroups(search: string, filter: GroupFilter, sort: GroupSort, game: GameFilter, offset: number, limit = GROUPS_PAGE) {
   const { data, error } = await adminClient.rpc('admin_list_groups', {
     p_search: search || null,
     p_status: filter === 'all' ? null : filter,
     p_limit: limit,
     p_offset: offset,
     p_sort: sort,
+    p_game: game === 'all' ? null : game,
   })
   if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os grupos.')
   return groupList.parse(data)
@@ -165,10 +230,10 @@ export async function runCleanup() {
   return z.object({ groups: z.number(), rate_limits: z.number() }).parse(data)
 }
 
-export async function listAllGroups(search: string, filter: GroupFilter, sort: GroupSort) {
+export async function listAllGroups(search: string, filter: GroupFilter, sort: GroupSort, game: GameFilter) {
   const all: AdminGroup[] = []
   for (let offset = 0; offset < 5000; offset += 100) {
-    const page = await listGroups(search, filter, sort, offset, 100)
+    const page = await listGroups(search, filter, sort, game, offset, 100)
     all.push(...page.groups)
     if (all.length >= page.total || page.groups.length === 0) break
   }

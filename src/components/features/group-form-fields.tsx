@@ -15,6 +15,9 @@ const copy = defineCopy({
     colorsNamePlaceholder: 'Exemplo: Natal colorido da família',
     colorsNotesPlaceholder: 'Exemplo: troca no almoço de domingo, vale embrulho na cor…',
     colorsBudgetHint: 'Cada pessoa leva um presente para cada colega, então combine um valor baixo.',
+    wheelNamePlaceholder: 'Exemplo: Noitada de jogos',
+    wheelDate: 'Data do encontro',
+    wheelNotesPlaceholder: 'Exemplo: local, horário, o que cada um leva…',
     suggestions: 'Sugestões de valor',
     notes: 'Observações',
     notesPlaceholder: 'Exemplo: local da troca, tema dos presentes…',
@@ -25,9 +28,12 @@ const copy = defineCopy({
     namePlaceholder: 'Example: Office secret santa',
     date: 'Exchange date',
     budget: 'Gift budget',
-    colorsNamePlaceholder: 'Example: The Smiths’ colorful Christmas',
+    colorsNamePlaceholder: 'Example: Family colorful Christmas',
     colorsNotesPlaceholder: 'Example: exchange at Sunday lunch, wrapping in the color counts…',
     colorsBudgetHint: 'Everyone brings a gift for each person, so keep it low.',
+    wheelNamePlaceholder: 'Example: Game night',
+    wheelDate: 'Meetup date',
+    wheelNotesPlaceholder: 'Example: place, time, what to bring…',
     suggestions: 'Suggested amounts',
     notes: 'Notes',
     notesPlaceholder: 'Example: where to meet, gift theme…',
@@ -56,13 +62,14 @@ const budgetSuggestions = { secret: [3000, 5000, 10000, 15000], colors: [1000, 1
 export function GroupFormFields({ values, errors, onChange, restrictPastDates = true, afterName, game = 'secret' }: GroupFormFieldsProps) {
   const t = useCopy(copy)
   const colors = game === 'colors'
+  const wheel = game === 'wheel'
   const set = (field: keyof GroupFormValues, value: string) => onChange({ ...values, [field]: value }, field)
 
   return (
     <>
       <Input
         label={t.name}
-        placeholder={colors ? t.colorsNamePlaceholder : t.namePlaceholder}
+        placeholder={wheel ? t.wheelNamePlaceholder : colors ? t.colorsNamePlaceholder : t.namePlaceholder}
         value={values.name}
         onChange={(event) => set('name', event.target.value)}
         error={errors.name}
@@ -73,7 +80,7 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
       />
       {afterName}
       <Input
-        label={t.date}
+        label={wheel ? t.wheelDate : t.date}
         optional
         type="date"
         min={restrictPastDates ? todayIso() : undefined}
@@ -82,43 +89,45 @@ export function GroupFormFields({ values, errors, onChange, restrictPastDates = 
         error={errors.eventDate}
         className="min-h-[50px] appearance-none"
       />
-      <div className="flex flex-col gap-2">
-        <Input
-          label={t.budget}
-          hint={colors ? t.colorsBudgetHint : undefined}
-          optional
-          prefix="R$"
-          placeholder="0,00"
-          inputMode="numeric"
-          enterKeyHint="next"
-          value={values.budget}
-          onChange={(event) => set('budget', formatMoneyInput(event.target.value))}
-          error={errors.budget}
-        />
-        <div className="flex flex-wrap gap-2 px-1" role="group" aria-label={t.suggestions}>
-          {budgetSuggestions[game].map((cents) => {
-            const suggestion = formatMoneyInput(String(cents))
-            const active = values.budget === suggestion
-            return (
-              <button
-                key={cents}
-                type="button"
-                aria-pressed={active}
-                onClick={() => set('budget', active ? '' : suggestion)}
-                className={`rounded-full px-3.5 py-1.5 text-subhead font-medium transition duration-200 ${
-                  active ? 'bg-accent text-white' : 'bg-field text-label-secondary shadow-soft hover:text-label'
-                }`}
-              >
-                {formatBudget(cents)?.replace(/,00$/, '')}
-              </button>
-            )
-          })}
+      {!wheel && (
+        <div className="flex flex-col gap-2">
+          <Input
+            label={t.budget}
+            hint={colors ? t.colorsBudgetHint : undefined}
+            optional
+            prefix="R$"
+            placeholder="0,00"
+            inputMode="numeric"
+            enterKeyHint="next"
+            value={values.budget}
+            onChange={(event) => set('budget', formatMoneyInput(event.target.value))}
+            error={errors.budget}
+          />
+          <div className="flex flex-wrap gap-2 px-1" role="group" aria-label={t.suggestions}>
+            {budgetSuggestions[colors ? 'colors' : 'secret'].map((cents) => {
+              const suggestion = formatMoneyInput(String(cents))
+              const active = values.budget === suggestion
+              return (
+                <button
+                  key={cents}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => set('budget', active ? '' : suggestion)}
+                  className={`rounded-full px-3.5 py-1.5 text-subhead font-medium transition duration-200 ${
+                    active ? 'bg-accent text-white' : 'bg-field text-label-secondary shadow-soft hover:text-label'
+                  }`}
+                >
+                  {formatBudget(cents)?.replace(/,00$/, '')}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      )}
       <Textarea
         label={t.notes}
         optional
-        placeholder={colors ? t.colorsNotesPlaceholder : t.notesPlaceholder}
+        placeholder={wheel ? t.wheelNotesPlaceholder : colors ? t.colorsNotesPlaceholder : t.notesPlaceholder}
         value={values.notes}
         onChange={(event) => set('notes', event.target.value)}
         error={errors.notes}

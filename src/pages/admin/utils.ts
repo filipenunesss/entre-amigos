@@ -1,5 +1,6 @@
-import { CalendarCheck, Eye, KeyRound, Shuffle, Users, type LucideIcon } from 'lucide-react'
-import type { Metric } from '@/lib/admin'
+import { CalendarCheck, Eye, KeyRound, RotateCw, Shuffle, Users, type LucideIcon } from 'lucide-react'
+import type { EmojiName } from '@/components/ui/emoji'
+import type { AdminGame, Metric } from '@/lib/admin'
 import { parseIsoDate } from '@/lib/format'
 
 export const number = new Intl.NumberFormat('pt-BR')
@@ -24,8 +25,20 @@ export const metrics: { key: Metric; label: string; title: string; icon: LucideI
   { key: 'participants_joined', label: 'Pessoas', title: 'Participantes', icon: Users, tone: 'blue' },
   { key: 'draws', label: 'Sorteios', title: 'Sorteios feitos', icon: Shuffle, tone: 'pink' },
   { key: 'reveals', label: 'Vistos', title: 'Resultados vistos', icon: Eye, tone: 'green' },
+  { key: 'spins', label: 'Giros', title: 'Giros da roleta', icon: RotateCw, tone: 'warm' },
   { key: 'recoveries', label: 'Links', title: 'Links recuperados', icon: KeyRound, tone: 'blue' },
 ]
+
+export const games: Record<AdminGame, { label: string; short: string; emoji: EmojiName; color: string }> = {
+  secret: { label: 'Amigo secreto', short: 'Secreto', emoji: 'shush', color: '#ff5c5c' },
+  colors: { label: 'Amigo das cores', short: 'Cores', emoji: 'palette', color: '#bf5af2' },
+  wheel: { label: 'Roleta de jogos', short: 'Roleta', emoji: 'dice', color: '#0a84ff' },
+}
+
+export function trend(current: number, previous: number) {
+  if (!previous) return current ? null : 0
+  return Math.round(((current - previous) / previous) * 100)
+}
 
 export function todayBr() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
