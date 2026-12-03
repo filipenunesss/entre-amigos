@@ -1,7 +1,7 @@
 {
   "name": "Entramigos",
   "short_name": "Entramigos",
-  "description": "Organize o amigo secreto da sua turma em poucos minutos.",
+  "description": "Amigo secreto, amigo das cores e roleta de jogos para sortear com a turma em poucos minutos.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

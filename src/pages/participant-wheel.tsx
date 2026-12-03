@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Fireworks } from '@/components/ui/fireworks'
@@ -70,7 +70,25 @@ export function WheelView({ token, channel, wheel, organizer, reload }: WheelVie
   const { slices, rotation, spinning, shown, result } = state
   const [live, setLive] = useState(false)
 
-  useEffect(() => subscribeLive(channel, () => void reload(), setLive), [channel, reload])
+  const reloadRef = useRef(reload)
+  useEffect(() => {
+    reloadRef.current = reload
+  })
+
+  useEffect(() => {
+    const stop = subscribeLive(
+      channel,
+      () => void reloadRef.current(),
+      (connected) => {
+        setLive(connected)
+        if (connected) void reloadRef.current()
+      },
+    )
+    return () => {
+      stop()
+      setLive(false)
+    }
+  }, [channel])
   useEffect(() => {
     if (live) return
     const timer = window.setInterval(() => {

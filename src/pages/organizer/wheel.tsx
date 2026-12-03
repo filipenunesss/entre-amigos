@@ -11,7 +11,6 @@ import { useWheel } from '@/hooks/use-wheel'
 import { chance, maxOptions, nextRarity, rarityMark, sliceColor, wheelCopy } from '@/lib/wheel'
 import { useFeedback } from '@/hooks/use-feedback'
 import { preset, type AppGame } from '@/lib/colors'
-import { notifyLive } from '@/lib/live'
 import { api, type WheelOptionInput } from '@/services/api'
 import { useCopy } from '@/i18n/use-locale'
 import { errorMessage, type ContentProps } from './copy'
@@ -20,7 +19,6 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
   const { toast, confirm } = useFeedback()
   const t = useCopy(wheelCopy)
   const { options, spin } = view.wheel
-  const channel = view.group.live_channel
   const wheel = useWheel(view.wheel, t.games, spin)
   const { slices, rotation, spinning, shown, result } = wheel
   const labels = slices.map((slice) => slice.label)
@@ -36,7 +34,6 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
     setError(null)
     try {
       await api.saveWheelOptions(token, next)
-      notifyLive(channel, 'options')
       wheel.reset()
       await reload()
       if (!quiet) toast(t.saved)
@@ -70,7 +67,6 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
     try {
       const next = (await api.spinWheel(token)).spin
       if (!next) return
-      notifyLive(channel, 'spin')
       wheel.play(next)
     } catch (err) {
       setError(errorMessage(err))
@@ -87,7 +83,6 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
     setError(null)
     try {
       await api.continueWithGame(token, game === 'colors' ? preset('rainbow') : undefined)
-      notifyLive(channel, 'game')
       await reload()
       toast(t.continued(label))
     } catch (err) {

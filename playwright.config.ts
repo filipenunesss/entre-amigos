@@ -10,7 +10,12 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL, locale: 'pt-BR', trace: 'retain-on-failure' },
+  use: {
+    baseURL,
+    locale: 'pt-BR',
+    trace: 'retain-on-failure',
+    extraHTTPHeaders: process.env.E2E_TEST_KEY ? { 'x-entramigos-test': process.env.E2E_TEST_KEY } : undefined,
+  },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 780 } } },
   ],

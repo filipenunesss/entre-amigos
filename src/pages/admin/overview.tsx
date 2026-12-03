@@ -7,6 +7,7 @@ import { gameKeys, runCleanup, type AdminGame, type AdminStats, type DayStats, t
 import { Emoji } from '@/components/ui/emoji'
 import { formatBudget } from '@/lib/format'
 import { BarChart } from './bar-chart'
+import { DeletionsCard } from './deletions-card'
 import { DevicesCard } from './devices-card'
 import { GamesCard } from './games-card'
 import { WheelCard } from './wheel-card'
@@ -123,6 +124,8 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
       </div>
 
       <DevicesCard devices={stats.devices} days={days} />
+
+      <DeletionsCard days={days} created={stats.totals.groups_created} refresh={stats} />
 
       <Card title="Mais números" description="Sorteados são apagados 45 dias depois da troca e os não sorteados, 30 dias depois. Os totais desde o início continuam contando.">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">

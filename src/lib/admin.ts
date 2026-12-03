@@ -239,3 +239,17 @@ export async function listAllGroups(search: string, filter: GroupFilter, sort: G
   }
   return all
 }
+
+const deletions = z.object({
+  since: z.string(),
+  existing: z.number(),
+  rows: z.array(z.object({ game: gameKey, reason: z.enum(['organizer', 'admin', 'cleanup']), total: z.number(), period: z.number() })),
+})
+
+export type AdminDeletions = z.infer<typeof deletions>
+
+export async function getAdminDeletions(days: number) {
+  const { data, error } = await adminClient.rpc('get_admin_deletions', { p_days: days })
+  if (error) throw new Error('Não foi possível carregar os grupos apagados.')
+  return deletions.parse(data)
+}
