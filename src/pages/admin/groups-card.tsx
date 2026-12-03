@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, Hourglass, LoaderCircle, RotateCw, Search, Trash2, Users } from 'lucide-react'
+import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, FlaskConical, Hourglass, LoaderCircle, RotateCw, Search, Trash2, Users } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
-import { deleteGroup, gameKeys, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
+import { deleteGroup, gameKeys, markAsTest, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
 import { Emoji } from '@/components/ui/emoji'
 import { formatBudget, links } from '@/lib/format'
 import { Segmented } from './ui'
@@ -137,7 +137,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   async function handleDelete(group: AdminGroup) {
     const ok = await confirm({
       title: `Excluir "${group.name}"?`,
-      message: 'O grupo, os participantes e o sorteio são apagados para sempre, e os links deixam de funcionar. Os totais do painel continuam contando.',
+      message: 'O grupo, os participantes e o sorteio são apagados para sempre, e os links deixam de funcionar. Os totais do painel continuam contando; se for um teste, use “É teste” antes.',
       confirmLabel: 'Excluir grupo',
       tone: 'danger',
     })
@@ -151,6 +151,27 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
       onChange()
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Não foi possível excluir o grupo.')
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  async function handleMarkTest(group: AdminGroup) {
+    const ok = await confirm({
+      title: `"${group.name}" é um teste?`,
+      message: 'O grupo sai da lista e de todos os números do painel. Ele continua funcionando para quem tem o link.',
+      confirmLabel: 'É teste',
+    })
+    if (!ok) return
+    setDeleting(group.id)
+    try {
+      await markAsTest(group.id)
+      cache.current.clear()
+      setResult((current) => current && { ...current, groups: current.groups.filter((item) => item.id !== group.id), total: current.total - 1 })
+      toast('Grupo marcado como teste')
+      onChange()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Não foi possível marcar o grupo como teste.')
     } finally {
       setDeleting(null)
     }
@@ -254,6 +275,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
                       onCopyCode={() => void copy(group.invite_code, 'Código copiado')}
                       onCopyLink={() => void copy(links.invite(group.invite_code), 'Link do convite copiado')}
                       onDelete={() => void handleDelete(group)}
+                      onMarkTest={() => void handleMarkTest(group)}
                     />
                   ))}
                 </ul>
@@ -279,9 +301,10 @@ interface GroupRowProps {
   onCopyCode: () => void
   onCopyLink: () => void
   onDelete: () => void
+  onMarkTest: () => void
 }
 
-function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onDelete }: GroupRowProps) {
+function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onDelete, onMarkTest }: GroupRowProps) {
   const drawn = group.status === 'drawn'
   const wheel = group.game === 'wheel'
   const secret = group.game === 'secret'
@@ -392,7 +415,11 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
                 Abrir convite
               </a>
             )}
-            <button type="button" onClick={onDelete} disabled={deleting} className={`${chip} bg-danger-soft text-danger hover:brightness-95 disabled:opacity-50 sm:ml-auto`}>
+            <button type="button" onClick={onMarkTest} disabled={deleting} className={`${chip} bg-fill text-label-secondary hover:bg-fill-strong disabled:opacity-50 sm:ml-auto`}>
+              <FlaskConical className="size-4" aria-hidden />
+              É teste
+            </button>
+            <button type="button" onClick={onDelete} disabled={deleting} className={`${chip} bg-danger-soft text-danger hover:brightness-95 disabled:opacity-50`}>
               {deleting ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
               Excluir
             </button>

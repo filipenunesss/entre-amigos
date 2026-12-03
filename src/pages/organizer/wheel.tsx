@@ -7,6 +7,7 @@ import { FormError } from '@/components/ui/states'
 import { Fireworks } from '@/components/ui/fireworks'
 import { Wheel } from '@/components/features/wheel'
 import { WheelResult } from '@/components/features/wheel-result'
+import { FeedbackPrompt } from '@/components/features/feedback-prompt'
 import { useWheel } from '@/hooks/use-wheel'
 import { chance, maxOptions, nextRarity, rarityMark, sliceColor, wheelCopy } from '@/lib/wheel'
 import { useFeedback } from '@/hooks/use-feedback'
@@ -94,6 +95,7 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
   const full = options.length >= maxOptions
 
   return (
+    <>
     <Card title={t.title} description={t.description}>
       <Fireworks trigger={wheel.celebrations} hue={result?.rarity === 'legendary' ? 45 : null} />
       <div className="flex flex-col gap-6">
@@ -229,5 +231,7 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
         </div>
       </div>
     </Card>
+    {result && !spinning && <FeedbackPrompt token={token} moment="spin" />}
+    </>
   )
 }

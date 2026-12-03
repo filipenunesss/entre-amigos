@@ -50,6 +50,7 @@ const copy = defineCopy({
 })
 
 interface ColorRevealProps {
+  onRevealed?: () => void
   token: string
   myName: string
   revealed: ColorRevealData | null
@@ -63,7 +64,7 @@ const easeOut = [0.23, 1, 0.32, 1] as const
 
 const spinDelays = [70, 70, 80, 90, 100, 120, 140, 170, 210, 260, 320]
 
-export function ColorReveal({ token, myName, revealed, budgetCents, groupName, inviteCode, eventDate }: ColorRevealProps) {
+export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, groupName, inviteCode, eventDate }: ColorRevealProps) {
   const t = useCopy(copy)
   const { locale } = useLocale()
   const errorText = useErrorText()
@@ -91,6 +92,14 @@ export function ColorReveal({ token, myName, revealed, budgetCents, groupName, i
   const alreadyRevealed = seen || revealed !== null
 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
+
+  const onRevealedRef = useRef(onRevealed)
+  useEffect(() => {
+    onRevealedRef.current = onRevealed
+  })
+  useEffect(() => {
+    if (data) onRevealedRef.current?.()
+  }, [data])
 
   async function reveal() {
     setLoading(true)

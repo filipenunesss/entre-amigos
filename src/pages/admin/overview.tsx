@@ -8,6 +8,7 @@ import { Emoji } from '@/components/ui/emoji'
 import { formatBudget } from '@/lib/format'
 import { BarChart } from './bar-chart'
 import { DeletionsCard } from './deletions-card'
+import { FeedbackCard } from './feedback-card'
 import { DevicesCard } from './devices-card'
 import { GamesCard } from './games-card'
 import { WheelCard } from './wheel-card'
@@ -73,6 +74,8 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
           </li>
         ))}
       </ul>
+
+      <FeedbackCard days={days} refresh={stats} />
 
       {stats.games.length > 0 && <GamesCard stats={stats.games} days={days} since={stats.game_since} />}
 

@@ -130,6 +130,8 @@ export interface WheelOptionInput {
   rarity: Rarity
 }
 
+export type FeedbackMoment = 'reveal' | 'all_revealed' | 'spin' | 'footer'
+
 export class ApiError extends Error {}
 
 async function call<T>(request: Promise<RpcResult>, schema?: z.ZodType<T>): Promise<T> {
@@ -261,6 +263,9 @@ export const api = {
 
   updateWishlist: (token: string, wishlist: string, options?: { keepalive?: boolean }) =>
     call(rpc('update_wishlist', { p_token: token, p_wishlist: wishlist }, options)),
+
+  submitFeedback: (input: { moment: FeedbackMoment; token?: string; rating?: number; message?: string }) =>
+    call(rpc('submit_feedback', { p_moment: input.moment, p_token: input.token, p_rating: input.rating, p_message: input.message })),
 
   setPin: (token: string, pin: string) => call(rpc('set_participant_pin', { p_token: token, p_pin: pin })),
 

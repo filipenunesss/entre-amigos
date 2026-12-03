@@ -25,6 +25,7 @@ import { Exclusions } from './exclusions'
 import { Participants } from './participants'
 import { PrivateAccess } from './private-access'
 import { PinReminder } from './pin-reminder'
+import { FeedbackPrompt } from '@/components/features/feedback-prompt'
 import { pill } from '@/components/ui/pill'
 
 export function OrganizerPage() {
@@ -129,6 +130,8 @@ function OrganizerContent({ token, view, reload }: ContentProps) {
       )}
 
       {group.game !== 'wheel' && <Progress view={view} />}
+
+      {group.game !== 'wheel' && group.status === 'drawn' && participants.length > 0 && participants.every((p) => p.revealed) && <FeedbackPrompt token={token} moment="all_revealed" />}
 
       {isOpen && (
         <Card title={justCreated ? t.createdTitle : t.inviteTitle} description={t.inviteDescription}>

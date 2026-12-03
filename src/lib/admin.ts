@@ -224,6 +224,11 @@ export async function deleteGroup(id: string) {
   if (error) throw new Error('Não foi possível excluir o grupo.')
 }
 
+export async function markAsTest(id: string) {
+  const { error } = await adminClient.rpc('admin_set_test', { p_group_id: id, p_test: true })
+  if (error) throw new Error('Não foi possível marcar o grupo como teste.')
+}
+
 export async function runCleanup() {
   const { data, error } = await adminClient.rpc('admin_run_cleanup')
   if (error) throw new Error('Não foi possível executar a limpeza.')
@@ -252,4 +257,39 @@ export async function getAdminDeletions(days: number) {
   const { data, error } = await adminClient.rpc('get_admin_deletions', { p_days: days })
   if (error) throw new Error('Não foi possível carregar os grupos apagados.')
   return deletions.parse(data)
+}
+
+const feedbackGame = z.enum(['secret', 'colors', 'wheel', 'site'])
+
+const feedbackData = z.object({
+  summary: z.array(z.object({ game: feedbackGame, total: z.number(), love: z.number(), ok: z.number(), bad: z.number(), messages: z.number() })),
+  previous: z.object({ total: z.number(), love: z.number() }),
+  unread: z.number(),
+  messages: z.array(
+    z.object({
+      id: z.string(),
+      at: z.string(),
+      game: gameKey.nullable(),
+      role: z.enum(['organizer', 'participant', 'visitor']),
+      moment: z.enum(['reveal', 'all_revealed', 'spin', 'footer']),
+      rating: z.number().nullable(),
+      message: z.string(),
+      group: z.string().nullable(),
+      read: z.boolean(),
+    }),
+  ),
+})
+
+export type AdminFeedback = z.infer<typeof feedbackData>
+export type FeedbackGame = z.infer<typeof feedbackGame>
+
+export async function getAdminFeedback(days: number, game: FeedbackGame | 'all') {
+  const { data, error } = await adminClient.rpc('get_admin_feedback', { p_days: days, p_game: game === 'all' ? null : game })
+  if (error) throw new Error('Não foi possível carregar o feedback.')
+  return feedbackData.parse(data)
+}
+
+export async function markFeedbackRead(ids: string[]) {
+  const { error } = await adminClient.rpc('admin_mark_feedback_read', { p_ids: ids })
+  if (error) throw new Error('Não foi possível marcar como lido.')
 }

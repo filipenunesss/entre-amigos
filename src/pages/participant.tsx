@@ -24,6 +24,7 @@ import { pill } from '@/components/ui/pill'
 import { ColorReveal } from './participant-colors'
 import { WheelView } from './participant-wheel'
 import { FoodWheel } from '@/components/features/food-wheel'
+import { FeedbackPrompt } from '@/components/features/feedback-prompt'
 
 const copy = defineCopy({
   pt: {
@@ -174,6 +175,7 @@ function ParticipantContent({ token, view, reload }: { token: string; view: Part
   const location = useLocation()
   const state = location.state as { justJoined?: boolean; focusReveal?: boolean; focusPin?: boolean } | null
   const justJoined = state?.justJoined === true
+  const [revealedNow, setRevealedNow] = useState(false)
   const focusReveal = state?.focusReveal === true
   const focusPin = state?.focusPin === true
   const { group, me } = view
@@ -234,9 +236,10 @@ function ParticipantContent({ token, view, reload }: { token: string; view: Part
           </div>
         </section>
       ) : colors ? (
-        <ColorReveal token={token} myName={me.name} revealed={view.color_reveal} budgetCents={group.budget_cents} groupName={group.name} inviteCode={group.invite_code} eventDate={group.event_date} />
+        <ColorReveal onRevealed={() => setRevealedNow(true)} token={token} myName={me.name} revealed={view.color_reveal} budgetCents={group.budget_cents} groupName={group.name} inviteCode={group.invite_code} eventDate={group.event_date} />
       ) : (
         <Reveal
+          onRevealed={() => setRevealedNow(true)}
           focus={focusReveal}
           token={token}
           alreadyRevealed={me.revealed}
@@ -247,6 +250,8 @@ function ParticipantContent({ token, view, reload }: { token: string; view: Part
           notes={group.notes}
         />
       )}
+
+      {!wheel && !isOpen && (me.revealed || view.color_reveal || revealedNow) && <FeedbackPrompt token={token} moment="reveal" />}
 
       {group.game === 'secret' && <Wishlist token={token} initial={me.wishlist ?? ''} autoFocus={justJoined && !me.wishlist} />}
 
@@ -282,6 +287,7 @@ function ParticipantContent({ token, view, reload }: { token: string; view: Part
 }
 
 interface RevealProps {
+  onRevealed: () => void
   focus: boolean
   token: string
   alreadyRevealed: boolean
@@ -292,7 +298,7 @@ interface RevealProps {
   notes: string | null
 }
 
-function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCents, eventDate, notes }: RevealProps) {
+function Reveal({ onRevealed, focus, token, alreadyRevealed, groupName, inviteCode, budgetCents, eventDate, notes }: RevealProps) {
   const [match, setMatch] = useState<Match | null>(null)
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -350,6 +356,7 @@ function Reveal({ focus, token, alreadyRevealed, groupName, inviteCode, budgetCe
       scrollOnShow.current = true
       setVisible(true)
       setCelebrations((n) => n + 1)
+      onRevealed()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo deu errado')
     } finally {

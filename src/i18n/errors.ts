@@ -3,6 +3,9 @@ import type { Locale } from './locale'
 const en: Record<string, string> = {
   'Sem conexão. Verifique sua internet e tente de novo.': 'No connection. Check your internet and try again.',
   'Este link é inválido.': 'This link is invalid.',
+  'Escolha uma nota ou escreva uma mensagem': 'Pick a rating or write a message',
+  'A mensagem pode ter no máximo 1000 caracteres': 'The message can have up to 1000 characters',
+  'Feedback inválido': 'Invalid feedback',
   'Algo deu errado. Tente de novo.': 'Something went wrong. Please try again.',
   'Algo deu errado': 'Something went wrong',
   'Link de organizador inválido': 'Invalid organizer link',
