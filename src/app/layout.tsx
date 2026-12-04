@@ -6,14 +6,10 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LocaleToggle } from '@/components/ui/locale-toggle'
 import { PiexSignature } from '@/components/piex/piex-signature'
 import { redactEvent } from '@/lib/analytics'
-import { defineCopy } from '@/i18n/locale'
-import { useCopy } from '@/i18n/use-locale'
 
-const copy = defineCopy({ pt: { feedback: 'Enviar sugestão' }, en: { feedback: 'Send feedback' } })
 
 export function Layout() {
   const { pathname } = useLocation()
-  const t = useCopy(copy)
   const width = pathname === '/' || pathname.startsWith('/admin') ? 'max-w-5xl' : 'max-w-2xl'
 
   useEffect(() => {
@@ -61,11 +57,6 @@ export function Layout() {
           <Outlet />
         </main>
         <footer className="flex flex-col items-center gap-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-label-tertiary">
-          {!pathname.startsWith('/admin') && pathname !== '/feedback' && (
-            <Link to="/feedback" className="inline-flex min-h-9 items-center px-3 text-footnote font-medium hover:text-label-secondary">
-              {t.feedback}
-            </Link>
-          )}
           <PiexSignature className="hover:text-label" />
         </footer>
       </div>

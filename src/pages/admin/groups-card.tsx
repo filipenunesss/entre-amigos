@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
 import { deleteGroup, gameKeys, markAsTest, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
-import { Emoji } from '@/components/ui/emoji'
 import { formatBudget, links } from '@/lib/format'
 import { Segmented } from './ui'
 import { number, formatDay, todayBr, daysUntil, relativeDays, games } from './utils'
@@ -341,10 +340,7 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
       >
         <Avatar name={group.name} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 text-headline font-semibold">
-            <Emoji name={games[group.game].emoji} className="text-[1.05rem]" />
-            <span className="truncate">{group.name}</span>
-          </span>
+          <span className="block truncate text-headline font-semibold">{group.name}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-footnote text-label-secondary">
             {group.organizer && <span className="max-w-40 truncate">por {group.organizer}</span>}
             <span className="font-mono tracking-wide">{group.invite_code}</span>

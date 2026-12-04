@@ -21,7 +21,7 @@ const showcase = preset('rainbow').slice(0, 3)
 const copy = defineCopy({
   pt: {
     heroTitle: 'Sorteie a diversão da turma',
-    heroText: 'Amigo secreto, amigo das cores e roleta de jogos online. Chame a turma e sorteie em poucos minutos, sem cadastro e sem aplicativo.',
+    heroText: 'Amigo secreto, amigo das cores e roleta de jogos online. Chame a turma e sorteie em poucos minutos.',
     gamesLabel: 'Jogos',
     games: {
       secret: { title: 'Amigo secreto', text: 'Cada um tira uma pessoa e só descobre quem tirou pelo próprio link.', cta: 'Jogar' },
@@ -41,7 +41,7 @@ const copy = defineCopy({
   },
   en: {
     heroTitle: 'Draw the fun for your crew',
-    heroText: 'Secret santa, color exchange and a game wheel online. Invite everyone and draw in minutes, no sign-up and no app.',
+    heroText: 'Secret santa, color exchange and a game wheel online. Invite everyone and draw in minutes.',
     gamesLabel: 'Games',
     games: {
       secret: { title: 'Secret santa', text: 'Everyone draws a person and finds out who through their own link.', cta: 'Play' },
