@@ -60,7 +60,6 @@
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  --animate-wiggle: wiggle 3s ease-in-out infinite;
   --animate-toast-in: toast-in 0.25s var(--ease-standard);
   --animate-toast-out: toast-out 0.2s var(--ease-standard) forwards;
   --animate-reveal: reveal 0.2s var(--ease-out);
@@ -86,22 +85,6 @@
     }
   }
 
-  @keyframes wiggle {
-    0%,
-    70%,
-    100% {
-      transform: rotate(0);
-    }
-    76% {
-      transform: rotate(-12deg) scale(1.08);
-    }
-    84% {
-      transform: rotate(10deg) scale(1.08);
-    }
-    92% {
-      transform: rotate(-4deg);
-    }
-  }
 }
 
 @layer base {

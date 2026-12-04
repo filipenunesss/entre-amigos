@@ -1,6 +1,6 @@
 const codes = {
   shush: '1f92b',
-  gift: '1f381',
+  party: '1f389',
   palette: '1f3a8',
   dice: '1f3b2',
 } as const

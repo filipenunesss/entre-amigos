@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { GiftIcon } from '@/components/ui/gift-icon'
 import { WheelMark } from '@/components/features/wheel'
-import { colorName, preset } from '@/lib/colors'
+import { colorName, isLight, mix, preset } from '@/lib/colors'
 import type { Locale } from '@/i18n/locale'
 
 interface PreviewProps {
@@ -10,8 +10,9 @@ interface PreviewProps {
   onDone: () => void
 }
 
-const flip = { type: 'spring', duration: 0.5, bounce: 0 } as const
-const initials = ['B', 'C', 'D', 'L']
+const names = ['Bruna', 'Carlos', 'Duda', 'Lucas']
+const smooth = [0.23, 1, 0.32, 1] as const
+const morph = { type: 'spring', duration: 0.45, bounce: 0.15 } as const
 
 export function SecretPreview({ playing, onDone }: PreviewProps) {
   const [round, setRound] = useState(0)
@@ -21,38 +22,51 @@ export function SecretPreview({ playing, onDone }: PreviewProps) {
     if (!playing) return
     const timers = [
       setTimeout(() => setOpen(true), 100),
-      setTimeout(() => setOpen(false), 1700),
+      setTimeout(() => setOpen(false), 1900),
       setTimeout(() => {
         setRound((value) => value + 1)
         onDone()
-      }, 2300),
+      }, 2500),
     ]
     return () => timers.forEach(clearTimeout)
   }, [playing, onDone])
 
+  const hidden = 'inline-flex size-8 items-center justify-center rounded-full bg-fill-strong text-footnote font-semibold text-label-secondary ring-2 ring-bg-secondary'
+  const label = open ? names[round % names.length]! : '?'
+
   return (
-    <span aria-hidden className="flex -space-x-2 [perspective:200px]">
-      {[0, 1, 2].map((index) => (
-        <motion.span
-          key={index}
-          className="relative size-8 [transform-style:preserve-3d]"
-          animate={{ rotateY: index === 1 && open ? 180 : 0 }}
-          transition={flip}
-          style={{ zIndex: index === 1 ? 2 : 1 }}
-        >
-          <span className="absolute inset-0 inline-flex items-center justify-center rounded-full bg-fill-strong text-footnote font-semibold text-label-secondary ring-2 ring-bg-secondary [backface-visibility:hidden]">
-            ?
-          </span>
-          <span className="absolute inset-0 inline-flex items-center justify-center rounded-full bg-accent text-footnote font-bold text-white ring-2 ring-bg-secondary [backface-visibility:hidden] [transform:rotateY(180deg)]">
-            {initials[round % initials.length]}
-          </span>
-        </motion.span>
-      ))}
+    <span aria-hidden className="flex items-center -space-x-2">
+      <motion.span layout transition={morph} className={hidden}>
+        ?
+      </motion.span>
+      <motion.span
+        layout
+        transition={morph}
+        style={{ borderRadius: 999 }}
+        className={`relative z-[2] inline-flex h-8 min-w-8 items-center justify-center text-footnote ring-2 ring-bg-secondary transition-colors duration-200 ${open ? 'bg-accent px-3 font-bold text-white' : 'bg-fill-strong font-semibold text-label-secondary'}`}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={label}
+            layout="position"
+            initial={{ opacity: 0, scale: 0.9, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.9, filter: 'blur(4px)' }}
+            transition={{ duration: 0.2, ease: smooth }}
+            className="whitespace-nowrap"
+          >
+            {label}
+          </motion.span>
+        </AnimatePresence>
+      </motion.span>
+      <motion.span layout transition={morph} className={hidden}>
+        ?
+      </motion.span>
     </span>
   )
 }
 
-const palette = preset('rainbow').filter((color) => color.key !== 'white')
+const palette = preset('rainbow').filter((color) => !['white', 'black', 'navy', 'brown', 'wine', 'lime'].includes(color.key ?? ''))
 
 export function ColorsPreview({ playing, onDone, locale }: PreviewProps & { locale: Locale }) {
   const [index, setIndex] = useState(1)
@@ -88,24 +102,44 @@ export function ColorsPreview({ playing, onDone, locale }: PreviewProps & { loca
   const color = palette[index]!
   const sides = [palette[0]!, palette[2]!]
 
+  const ease = [0.23, 1, 0.32, 1] as const
+  const side = (hex: string, key: string) => (
+    <motion.span
+      key={key}
+      layout
+      initial={{ opacity: 0, scale: 0.9, filter: 'blur(3px)' }}
+      animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+      exit={{ opacity: 0, scale: 0.9, filter: 'blur(3px)' }}
+      transition={{ duration: 0.25, ease }}
+    >
+      <GiftIcon hex={hex} className="size-8" />
+    </motion.span>
+  )
+
   return (
-    <span aria-hidden className="flex items-center gap-2">
-      <span className="flex -space-x-1.5">
-        <GiftIcon hex={sides[0]!.hex} className="size-8" />
-        <motion.span animate={landed ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>
+    <span aria-hidden className="flex items-center gap-1">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {!landed && side(sides[0]!.hex, 'left')}
+        <motion.span
+          key="pick"
+          layout
+          className="relative z-10 origin-bottom-left"
+          animate={{ scale: landed ? 1.3 : 1 }}
+          transition={{ layout: { type: 'spring', duration: 0.45, bounce: 0.2 }, scale: landed ? { type: 'spring', duration: 0.45, bounce: 0.25 } : { duration: 0.25, ease } }}
+        >
           <GiftIcon hex={color.hex} className="size-8" />
         </motion.span>
-        <GiftIcon hex={sides[1]!.hex} className="size-8" />
-      </span>
-      <AnimatePresence initial={false}>
+        {!landed && side(sides[1]!.hex, 'right')}
         {landed && (
           <motion.span
-            key={color.hex}
-            className="text-footnote font-semibold text-label-secondary"
-            initial={{ opacity: 0, x: -4, filter: 'blur(4px)' }}
+            key={`name-${color.hex}`}
+            layout
+            className="ml-3 text-footnote font-bold whitespace-nowrap"
+            style={{ color: isLight(color.hex) ? mix(color.hex, '#000000', 0.25) : color.hex }}
+            initial={{ opacity: 0, x: -6, filter: 'blur(4px)' }}
             animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, filter: 'blur(4px)' }}
-            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            transition={{ duration: 0.25, delay: 0.15, ease }}
           >
             {colorName(color, locale)}
           </motion.span>

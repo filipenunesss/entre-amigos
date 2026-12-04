@@ -98,7 +98,7 @@ export function HomePage() {
     <div className="flex flex-col gap-12">
       <section className="pt-4 text-center">
         <h1 className="mx-auto max-w-3xl font-display text-large-title font-bold text-balance sm:text-hero">
-          {t.heroTitle} <Emoji name="gift" className="-mt-[0.15em] animate-wiggle align-middle" />
+          {t.heroTitle} <Emoji name="party" className="-mt-[0.15em] align-middle" />
         </h1>
         <p className="mx-auto mt-4 max-w-md text-body text-label-secondary">{t.heroText}</p>
       </section>
@@ -205,7 +205,7 @@ function useShowcase() {
   const live = inView && !reduce
 
   useEffect(() => {
-    if (!live || busy || step >= order.length * 2) return
+    if (!live || busy) return
     const timer = setTimeout(() => setBusy(true), step === 0 ? 900 : 1200)
     return () => clearTimeout(timer)
   }, [live, busy, step])
@@ -245,7 +245,7 @@ function GameCard({ game, emoji, title, text, cta, children, className = '', onH
       onPointerEnter={(event) => event.pointerType === 'mouse' && onHover?.()}
       className={`flex flex-col rounded-card bg-bg-secondary p-6 sm:p-7 ${className}`}
     >
-      <span className="inline-flex size-14 items-center justify-center rounded-[18px] bg-field text-[2rem] shadow-soft" aria-hidden>
+      <span className="inline-flex size-11 items-center justify-center rounded-[14px] bg-field text-[1.5rem] shadow-soft" aria-hidden>
         <Emoji name={emoji} />
       </span>
       <span className="mt-4 text-title-2 font-semibold">{title}</span>
