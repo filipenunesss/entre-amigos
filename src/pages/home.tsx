@@ -1,22 +1,22 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ArrowRight, ChevronRight, KeyRound, Settings, Ticket } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
+import { useInView, useReducedMotion } from 'motion/react'
 import { Emoji, type EmojiName } from '@/components/ui/emoji'
-import { GiftIcon } from '@/components/ui/gift-icon'
-import { WheelMark } from '@/components/features/wheel'
+import { ColorsPreview, SecretPreview, WheelPreview } from '@/components/features/game-previews'
 import { pill } from '@/components/ui/pill'
 import { defineCopy } from '@/i18n/locale'
-import { useCopy } from '@/i18n/use-locale'
-import { preset, type Game } from '@/lib/colors'
+import { useCopy, useLocale } from '@/i18n/use-locale'
+import type { Game } from '@/lib/colors'
 import { paths } from '@/lib/routes'
 import { api } from '@/services/api'
 import { normalizeInviteCode } from '@/lib/format'
 import { forgetGroups, getSavedGroups } from '@/lib/saved-groups'
 
-const showcase = preset('rainbow').slice(0, 3)
+const order: Game[] = ['secret', 'colors', 'wheel']
 
 const copy = defineCopy({
   pt: {
@@ -64,6 +64,8 @@ const copy = defineCopy({
 export function HomePage() {
   const navigate = useNavigate()
   const t = useCopy(copy)
+  const { locale } = useLocale()
+  const { ref: showcaseRef, props: preview, hover: spinWheel } = useShowcase()
   const [savedGroups, setSavedGroups] = useState(getSavedGroups)
   const [inviteCode, setInviteCode] = useState('')
 
@@ -101,25 +103,15 @@ export function HomePage() {
         <p className="mx-auto mt-4 max-w-md text-body text-label-secondary">{t.heroText}</p>
       </section>
 
-      <section aria-label={t.gamesLabel} className="grid gap-4 sm:grid-cols-2">
+      <section ref={showcaseRef} aria-label={t.gamesLabel} className="grid gap-4 sm:grid-cols-2">
         <GameCard game="secret" emoji="shush" {...t.games.secret}>
-          <span aria-hidden className="flex -space-x-2">
-            {[0, 1, 2].map((index) => (
-              <span key={index} className="inline-flex size-8 items-center justify-center rounded-full bg-fill-strong text-footnote font-semibold text-label-secondary ring-2 ring-bg-secondary">
-                ?
-              </span>
-            ))}
-          </span>
+          <SecretPreview {...preview('secret')} />
         </GameCard>
         <GameCard game="colors" emoji="palette" {...t.games.colors}>
-          <span aria-hidden className="flex -space-x-1.5">
-            {showcase.map((color) => (
-              <GiftIcon key={color.hex} hex={color.hex} className="size-8" />
-            ))}
-          </span>
+          <ColorsPreview {...preview('colors')} locale={locale} />
         </GameCard>
-        <GameCard game="wheel" emoji="dice" className="sm:col-span-2" {...t.games.wheel}>
-          <WheelMark className="size-8" />
+        <GameCard game="wheel" emoji="dice" className="sm:col-span-2" onHover={spinWheel} {...t.games.wheel}>
+          <WheelPreview {...preview('wheel')} />
         </GameCard>
       </section>
 
@@ -203,6 +195,38 @@ export function HomePage() {
   )
 }
 
+function useShowcase() {
+  const ref = useRef<HTMLElement>(null)
+  const inView = useInView(ref, { amount: 0.2 })
+  const reduce = useReducedMotion()
+  const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const current = order[step % order.length]!
+  const live = inView && !reduce
+
+  useEffect(() => {
+    if (!live || busy || step >= order.length * 2) return
+    const timer = setTimeout(() => setBusy(true), step === 0 ? 900 : 1200)
+    return () => clearTimeout(timer)
+  }, [live, busy, step])
+
+  const onDone = useCallback(() => {
+    setBusy(false)
+    setStep((value) => value + 1)
+  }, [])
+
+  return {
+    ref,
+    props: (game: Game) => ({ playing: busy && current === game, onDone }),
+    hover: () => {
+      if (!reduce && !busy) {
+        setStep((value) => value + ((order.indexOf('wheel') - (value % order.length) + order.length) % order.length))
+        setBusy(true)
+      }
+    },
+  }
+}
+
 interface GameCardProps {
   game: Game
   emoji: EmojiName
@@ -211,12 +235,14 @@ interface GameCardProps {
   cta: string
   children: ReactNode
   className?: string
+  onHover?: () => void
 }
 
-function GameCard({ game, emoji, title, text, cta, children, className = '' }: GameCardProps) {
+function GameCard({ game, emoji, title, text, cta, children, className = '', onHover }: GameCardProps) {
   return (
     <Link
       to={paths.create(game)}
+      onPointerEnter={(event) => event.pointerType === 'mouse' && onHover?.()}
       className={`flex flex-col rounded-card bg-bg-secondary p-6 sm:p-7 ${className}`}
     >
       <span className="inline-flex size-14 items-center justify-center rounded-[18px] bg-field text-[2rem] shadow-soft" aria-hidden>
