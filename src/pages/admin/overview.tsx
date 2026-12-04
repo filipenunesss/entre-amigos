@@ -37,7 +37,7 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
     <>
       <Highlights stats={stats} days={days} feedback={feedbackData} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <SummaryCard stats={stats} days={days} feedback={feedbackData} />
         <FunnelCard stats={stats} days={days} />
       </div>
@@ -46,9 +46,7 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
 
       {stats.games.length > 0 && <GamesCard stats={stats.games} days={days} since={stats.game_since} />}
 
-      <FeedbackCard days={days} refresh={stats} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Section title="Engajamento" description="Grupos que existem hoje no sistema.">
           <ul>
             <Meter label="Grupos já sorteados" value={active.drawn} total={active.groups} color={tones.purple.color} />
@@ -59,36 +57,38 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
           </ul>
         </Section>
         <UpcomingCard groups={stats.upcoming} />
+        <div className="grid lg:col-span-2 xl:col-span-1">
+          <DevicesCard devices={stats.devices} days={days} />
+        </div>
       </div>
+
+      <FeedbackCard days={days} refresh={stats} />
 
       {stats.wheel && stats.wheel.groups + (stats.games.find((game) => game.game === 'wheel')?.total.groups_created ?? 0) > 0 && (
         <WheelCard wheel={stats.wheel} stats={stats.games} days={days} />
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DevicesCard devices={stats.devices} days={days} />
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <DeletionsCard days={days} created={stats.totals.groups_created} refresh={stats} />
+        <Section
+          title="Desde o início"
+          description={
+            stats.totals.since
+              ? `Contagem desde ${formatDay(stats.totals.since, { day: 'numeric', month: 'long', year: 'numeric' })}. Grupos apagados continuam contando.`
+              : 'Grupos apagados continuam contando.'
+          }
+        >
+          <StatGrid>
+            <Stat label="Grupos" value={number.format(stats.totals.groups_created)} />
+            <Stat label="Participantes" value={number.format(stats.totals.participants_joined)} />
+            <Stat label="Sorteios" value={number.format(stats.totals.draws)} />
+            <Stat label="Resultados vistos" value={number.format(stats.totals.reveals)} />
+            <Stat label="Links recuperados" value={number.format(stats.totals.recoveries)} hint="com PIN" />
+            <Stat label="Orçamento médio" value={active.avg_budget_cents ? (formatBudget(active.avg_budget_cents) ?? '—') : '—'} hint="grupos ativos" />
+          </StatGrid>
+        </Section>
+        <MaintenanceCard cleanup={stats.cleanup} expiring={active.expiring} onDone={onCleanup} className="lg:col-span-2 xl:col-span-1" />
       </div>
-
-      <Section
-        title="Desde o início"
-        description={
-          stats.totals.since
-            ? `Contagem desde ${formatDay(stats.totals.since, { day: 'numeric', month: 'long', year: 'numeric' })}. Grupos apagados continuam contando.`
-            : 'Grupos apagados continuam contando.'
-        }
-      >
-        <StatGrid cols={3}>
-          <Stat label="Grupos" value={number.format(stats.totals.groups_created)} />
-          <Stat label="Participantes" value={number.format(stats.totals.participants_joined)} />
-          <Stat label="Sorteios" value={number.format(stats.totals.draws)} />
-          <Stat label="Resultados vistos" value={number.format(stats.totals.reveals)} />
-          <Stat label="Links recuperados" value={number.format(stats.totals.recoveries)} hint="com PIN" />
-          <Stat label="Orçamento médio" value={active.avg_budget_cents ? (formatBudget(active.avg_budget_cents) ?? '—') : '—'} hint="grupos ativos" />
-        </StatGrid>
-      </Section>
-
-      <MaintenanceCard cleanup={stats.cleanup} expiring={active.expiring} onDone={onCleanup} />
     </>
   )
 }
@@ -177,7 +177,7 @@ function UpcomingCard({ groups }: { groups: UpcomingGroup[] }) {
   )
 }
 
-function MaintenanceCard({ cleanup, expiring, onDone }: { cleanup: AdminStats['cleanup']; expiring: number; onDone: () => void }) {
+function MaintenanceCard({ cleanup, expiring, onDone, className }: { cleanup: AdminStats['cleanup']; expiring: number; onDone: () => void; className?: string }) {
   const { toast, confirm } = useFeedback()
   const [running, setRunning] = useState(false)
   const ok = cleanup.last_status === 'succeeded'
@@ -203,7 +203,7 @@ function MaintenanceCard({ cleanup, expiring, onDone }: { cleanup: AdminStats['c
   }
 
   return (
-    <Section title="Manutenção" description="A limpeza automática roda todo dia às 3h (Brasília).">
+    <Section title="Manutenção" description="A limpeza automática roda todo dia às 3h (Brasília)." className={`flex flex-col ${className ?? ''}`}>
       <StatGrid>
         <Stat
           label="Última limpeza"
@@ -212,9 +212,11 @@ function MaintenanceCard({ cleanup, expiring, onDone }: { cleanup: AdminStats['c
         />
         <Stat label="Apagam em 14 dias" value={number.format(expiring)} unit={expiring === 1 ? 'grupo' : 'grupos'} />
       </StatGrid>
-      <Button variant="secondary" block onClick={() => void handleRun()} loading={running} icon={<Sparkles className="size-5" aria-hidden />} className="mt-6" data-print-hide>
-        Executar limpeza agora
-      </Button>
+      <div className="mt-auto pt-6" data-print-hide>
+        <Button variant="secondary" block onClick={() => void handleRun()} loading={running} icon={<Sparkles className="size-5" aria-hidden />}>
+          Executar limpeza agora
+        </Button>
+      </div>
     </Section>
   )
 }

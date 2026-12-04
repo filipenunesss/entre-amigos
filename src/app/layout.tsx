@@ -10,7 +10,7 @@ import { redactEvent } from '@/lib/analytics'
 
 export function Layout() {
   const { pathname } = useLocation()
-  const width = pathname === '/' || pathname.startsWith('/admin') ? 'max-w-5xl' : 'max-w-2xl'
+  const width = pathname.startsWith('/admin') ? 'max-w-7xl sm:px-8' : pathname === '/' ? 'max-w-5xl' : 'max-w-2xl'
 
   useEffect(() => {
     window.scrollTo(0, 0)

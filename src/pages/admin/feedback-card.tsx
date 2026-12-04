@@ -99,7 +99,7 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
           <p className="text-subhead text-label-tertiary">Carregando…</p>
         )
       ) : (
-        <div className={`transition-opacity duration-200 ease-out ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
+        <div className={`grid transition-opacity duration-200 ease-out lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
           {rated === 0 ? (
             <p className="text-subhead text-label-secondary">Nenhuma nota nos últimos {days} dias.</p>
           ) : (
@@ -152,54 +152,56 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
             </div>
           )}
 
-          <hr className="my-5 border-separator/60" />
+          <hr className="my-5 border-separator/60 lg:hidden" />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Segmented label="Filtrar por jogo" options={filters} value={game} onChange={(value) => setGame(value as FeedbackGame | 'all')} />
-            {unreadIds.length > 1 && (
-              <button type="button" onClick={() => void markRead(unreadIds)} className="min-h-9 px-1 text-footnote font-semibold text-accent">
-                Marcar todas como lidas
-              </button>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Segmented label="Filtrar por jogo" options={filters} value={game} onChange={(value) => setGame(value as FeedbackGame | 'all')} />
+              {unreadIds.length > 1 && (
+                <button type="button" onClick={() => void markRead(unreadIds)} className="min-h-9 px-1 text-footnote font-semibold text-accent">
+                  Marcar todas como lidas
+                </button>
+              )}
+            </div>
+
+            {data.messages.length === 0 ? (
+              <p className="mt-4 flex items-center gap-2 px-1 text-subhead text-label-tertiary">
+                <MessageSquareText className="size-4" aria-hidden />
+                Nenhuma mensagem ainda.
+              </p>
+            ) : (
+              <ul className="mt-3">
+                {data.messages.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex gap-3 border-separator/60 py-3 last:pb-0 not-first:border-t"
+                  >
+                    <span aria-hidden className="w-7 shrink-0 pt-0.5 text-center text-[1.35rem] leading-none">
+                      {item.rating ? ratingEmojis[item.rating - 1] : '💬'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-subhead break-words whitespace-pre-line ${item.read ? 'text-label-secondary' : 'font-medium text-label'}`}>{item.message}</p>
+                      <p className="mt-1 text-footnote text-label-tertiary">
+                        {item.game && <Emoji name={games[item.game].emoji} className="mr-1 inline-block align-[-0.1em] text-[0.8rem]" />}
+                        {roles[item.role]} {moments[item.moment]}
+                        {item.group ? ` · ${item.group}` : ''} · {formatDateTime(item.at)}
+                      </p>
+                    </div>
+                    {!item.read && (
+                      <button
+                        type="button"
+                        onClick={() => void markRead([item.id])}
+                        aria-label="Marcar como lida"
+                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-accent hover:bg-accent-soft"
+                      >
+                        <Check className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-
-          {data.messages.length === 0 ? (
-            <p className="mt-4 flex items-center gap-2 px-1 text-subhead text-label-tertiary">
-              <MessageSquareText className="size-4" aria-hidden />
-              Nenhuma mensagem ainda.
-            </p>
-          ) : (
-            <ul className="mt-3">
-              {data.messages.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex gap-3 border-separator/60 py-3 last:pb-0 not-first:border-t"
-                >
-                  <span aria-hidden className="w-7 shrink-0 pt-0.5 text-center text-[1.35rem] leading-none">
-                    {item.rating ? ratingEmojis[item.rating - 1] : '💬'}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-subhead break-words whitespace-pre-line ${item.read ? 'text-label-secondary' : 'font-medium text-label'}`}>{item.message}</p>
-                    <p className="mt-1 text-footnote text-label-tertiary">
-                      {item.game && <Emoji name={games[item.game].emoji} className="mr-1 inline-block align-[-0.1em] text-[0.8rem]" />}
-                      {roles[item.role]} {moments[item.moment]}
-                      {item.group ? ` · ${item.group}` : ''} · {formatDateTime(item.at)}
-                    </p>
-                  </div>
-                  {!item.read && (
-                    <button
-                      type="button"
-                      onClick={() => void markRead([item.id])}
-                      aria-label="Marcar como lida"
-                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-accent hover:bg-accent-soft"
-                    >
-                      <Check className="size-4" aria-hidden />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
     </Section>

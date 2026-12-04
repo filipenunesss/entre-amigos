@@ -441,7 +441,7 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
 
       {open && (
         <div id={detailId} className="animate-toast-in px-4 pb-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sections.map((section) => (
               <section key={section.title} className="rounded-field bg-bg-secondary px-4 py-3">
                 <h3 className="text-footnote font-semibold text-label-secondary">{section.title}</h3>

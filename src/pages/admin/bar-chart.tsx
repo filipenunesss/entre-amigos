@@ -49,7 +49,7 @@ export function BarChart({ data, metric, label, color }: { data: DayStats[]; met
           ))}
         </div>
 
-        <div aria-hidden className="mr-9 flex h-44 items-end gap-[3px] pb-6 sm:h-52">
+        <div aria-hidden className="mr-9 flex h-44 items-end gap-[3px] pb-6 sm:h-56 xl:h-64">
           {data.map((day, index) => {
             const value = day[metric]
             const height = value ? Math.max((value / max) * 100, 1.5) : 0
