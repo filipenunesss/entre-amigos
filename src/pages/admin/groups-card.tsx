@@ -45,7 +45,7 @@ export function GroupsCard({ onChange, refresh }: { onChange: () => void; refres
   const [loadingMore, setLoadingMore] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
-  const [expanded, setExpanded] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 300)
@@ -287,9 +287,15 @@ export function GroupsCard({ onChange, refresh }: { onChange: () => void; refres
                     <GroupRow
                       key={group.id}
                       group={group}
-                      open={expanded === group.id}
+                      open={expanded.has(group.id)}
                       deleting={deleting === group.id}
-                      onToggle={() => setExpanded((current) => (current === group.id ? null : group.id))}
+                      onToggle={() =>
+                        setExpanded((current) => {
+                          const next = new Set(current)
+                          if (!next.delete(group.id)) next.add(group.id)
+                          return next
+                        })
+                      }
                       onCopyCode={() => void copy(group.invite_code, 'Código copiado')}
                       onCopyLink={() => void copy(links.invite(group.invite_code), 'Link do convite copiado')}
                       onDelete={() => void handleDelete(group)}
