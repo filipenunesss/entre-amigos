@@ -1,104 +1,76 @@
 import { Emoji } from '@/components/ui/emoji'
 import type { GameStats } from '@/lib/admin'
-import { decimal, formatDay, games, number, trend } from './utils'
-import { Section } from './ui'
-
-function Trend({ current, previous }: { current: number; previous: number }) {
-  const value = trend(current, previous)
-  if (value === null) return <span className="text-footnote font-medium text-success">novo</span>
-  if (value === 0) return <span className="text-footnote text-label-tertiary">igual</span>
-  return (
-    <span className={`text-footnote font-semibold tabular-nums ${value > 0 ? 'text-success' : 'text-danger'}`}>
-      {value > 0 ? '↑' : '↓'} {Math.abs(value)}%
-    </span>
-  )
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-footnote text-label-secondary">{label}</dt>
-      <dd className="text-right text-subhead font-semibold tabular-nums">
-        {value}
-        {hint && <span className="font-normal text-label-tertiary"> · {hint}</span>}
-      </dd>
-    </div>
-  )
-}
-
-const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '—')
+import { Delta, Section, Stat, StatGrid } from './ui'
+import { decimal, formatDay, games, number, percentOf } from './utils'
 
 export function GamesCard({ stats, days, since }: { stats: GameStats[]; days: number; since: string | null }) {
   const created = stats.reduce((sum, game) => sum + game.period.groups_created, 0)
 
   return (
-    <Section title="Jogos" description={`Como cada jogo foi nos últimos ${days} dias, comparado aos ${days} dias anteriores.`}>
+    <Section
+      title="Jogos"
+      description={`Últimos ${days} dias, comparado aos ${days} anteriores.${since ? ` Separação por jogo desde ${formatDay(since, { day: 'numeric', month: 'short' }).replace(/\.$/, '')}.` : ''}`}
+    >
       {created > 0 && (
-        <div className="mb-5">
-          <div className="flex h-3 overflow-hidden rounded-full bg-fill-strong" role="img" aria-label={stats.map((g) => `${games[g.game].label}: ${percent(g.period.groups_created, created)}`).join(', ')}>
+        <div className="mb-6">
+          <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={stats.map((g) => `${games[g.game].label}: ${percentOf(g.period.groups_created, created)}%`).join(', ')}>
             {stats.map((game) =>
-              game.period.groups_created ? (
-                <div key={game.game} style={{ width: `${(game.period.groups_created / created) * 100}%`, background: games[game.game].color }} />
-              ) : null,
+              game.period.groups_created ? <div key={game.game} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(game.period.groups_created / created) * 100}%`, background: games[game.game].color }} /> : null,
             )}
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-secondary">
+          <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-footnote text-label-secondary tabular-nums">
             {stats.map((game) => (
               <li key={game.game} className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="size-2.5 rounded-full" style={{ background: games[game.game].color }} />
-                {games[game.game].short} {percent(game.period.groups_created, created)}
+                <span aria-hidden className="size-2 rounded-full" style={{ background: games[game.game].color }} />
+                {games[game.game].short}
+                <span className="font-semibold text-label">{percentOf(game.period.groups_created, created)}%</span>
               </li>
             ))}
           </ul>
         </div>
       )}
-      <ul className="grid gap-3 lg:grid-cols-3">
-        {stats.map((game) => {
+
+      <div className="grid gap-6 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-separator/60">
+        {stats.map((game, index) => {
           const meta = games[game.game]
           const wheel = game.game === 'wheel'
           return (
-            <li key={game.game} className="flex flex-col rounded-field bg-field p-4 shadow-soft">
-              <p className="flex items-center gap-2 text-headline font-semibold">
-                <Emoji name={meta.emoji} className="text-[1.35rem]" />
+            <article key={game.game} className={`min-w-0 lg:px-6 lg:first:pl-0 lg:last:pr-0 ${index > 0 ? 'border-t border-separator/60 pt-6 lg:border-t-0 lg:pt-0' : ''}`}>
+              <h3 className="flex items-center gap-2 text-subhead font-semibold">
+                <Emoji name={meta.emoji} className="text-[1.15rem]" />
                 {meta.label}
-              </p>
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <div>
-                  <p className="font-display text-large-title leading-none font-bold tabular-nums">{number.format(game.period.groups_created)}</p>
-                  <p className="mt-1 text-footnote text-label-secondary">grupos criados</p>
-                </div>
-                <Trend current={game.period.groups_created} previous={game.previous.groups_created} />
+              </h3>
+              <div className="mt-3 flex items-end gap-3">
+                <p className="font-display text-large-title leading-none font-semibold tracking-tight tabular-nums">{number.format(game.period.groups_created)}</p>
+                <p className="pb-0.5 text-footnote text-label-secondary">grupos</p>
+                <p className="ml-auto pb-0.5">
+                  <Delta current={game.period.groups_created} previous={game.previous.groups_created} />
+                </p>
               </div>
-              <dl className="mt-4 flex flex-col gap-2 border-t border-separator/60 pt-3">
-                <Stat label="Pessoas que entraram" value={number.format(game.period.participants_joined)} />
-                {wheel ? (
-                  <>
-                    <Stat label="Giros" value={number.format(game.period.spins)} />
-                    <Stat label="Lendárias que caíram" value={number.format(game.period.legendary_hits)} hint={`${number.format(game.period.hard_hits)} difíceis`} />
-                  </>
-                ) : (
-                  <>
-                    <Stat label="Sorteios" value={number.format(game.period.draws)} />
-                    <Stat label="Resultados vistos" value={number.format(game.period.reveals)} />
-                    <Stat label="Vieram da roleta" value={number.format(game.period.from_wheel)} />
-                  </>
-                )}
-              </dl>
-              <dl className="mt-3 flex flex-col gap-2 border-t border-separator/60 pt-3">
-                <Stat label="Ativos agora" value={number.format(game.active.groups)} hint={wheel ? undefined : `${number.format(game.active.drawn)} sorteados`} />
-                <Stat label="Média por grupo" value={`${decimal.format(game.active.avg_group_size)} pessoas`} />
-                {!wheel && <Stat label="Já viram o resultado" value={percent(game.active.revealed, game.active.drawn_participants)} />}
-                <Stat label="Grupos desde o início" value={number.format(game.total.groups_created)} />
-              </dl>
-            </li>
+              <div className="mt-5">
+                <StatGrid>
+                  <Stat label="Pessoas" value={number.format(game.period.participants_joined)} />
+                  {wheel ? (
+                    <>
+                      <Stat label="Giros" value={number.format(game.period.spins)} />
+                      <Stat label="Lendárias" value={number.format(game.period.legendary_hits)} hint={`${number.format(game.period.hard_hits)} difíceis`} />
+                    </>
+                  ) : (
+                    <>
+                      <Stat label="Sorteios" value={number.format(game.period.draws)} />
+                      <Stat label="Resultados vistos" value={number.format(game.period.reveals)} />
+                    </>
+                  )}
+                  <Stat label="Ativos agora" value={number.format(game.active.groups)} hint={`${decimal.format(game.active.avg_group_size)} pessoas por grupo`} />
+                  {!wheel && <Stat label="Já viram" value={`${percentOf(game.active.revealed, game.active.drawn_participants)}%`} hint="nos grupos ativos" />}
+                  {!wheel && <Stat label="Vieram da roleta" value={number.format(game.period.from_wheel)} />}
+                </StatGrid>
+              </div>
+              <p className="mt-5 text-footnote text-label-tertiary">{number.format(game.total.groups_created)} grupos desde o início</p>
+            </article>
           )
         })}
-      </ul>
-      {since && (
-        <p className="mt-4 px-1 text-footnote text-label-tertiary">
-          Separação por jogo desde {formatDay(since, { day: 'numeric', month: 'long', year: 'numeric' })}. Grupos que já foram apagados antes disso entram só no total geral.
-        </p>
-      )}
+      </div>
     </Section>
   )
 }

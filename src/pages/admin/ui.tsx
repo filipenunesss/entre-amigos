@@ -17,14 +17,14 @@ export function Section({ title, description, action, children, className = '', 
   const headingId = useId()
   return (
     <section ref={ref} id={id} aria-labelledby={headingId} data-section className={`min-w-0 scroll-mt-20 rounded-card bg-bg-secondary p-5 sm:p-6 ${className}`}>
-      <header className="mb-4 flex items-start justify-between gap-3">
+      <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={headingId} className="text-title-2 font-semibold">
+          <h2 id={headingId} className="text-headline font-semibold">
             {title}
           </h2>
-          {description && <p className="mt-1 text-subhead text-label-secondary">{description}</p>}
+          {description && <p className="mt-0.5 text-footnote text-label-secondary">{description}</p>}
         </div>
-        <div data-print-hide className="-mt-1 -mr-1 flex shrink-0 items-center gap-1">
+        <div data-print-hide className="-mt-2 -mr-2 flex shrink-0 items-center">
           {action}
           <IconButton icon={FileDown} label={`Exportar ${title.toLowerCase()} em PDF`} onClick={() => exportPdf(title, ref.current)} />
         </div>
@@ -49,26 +49,6 @@ export function IconButton({ icon: Icon, label, onClick, disabled = false, spinn
   )
 }
 
-export function Sparkline({ values, color, className = '' }: { values: number[]; color: string; className?: string }) {
-  const gradient = `spark${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  if (values.length < 2) return null
-  const max = Math.max(...values, 1)
-  const step = 100 / (values.length - 1)
-  const points = values.map((value, index) => `${(index * step).toFixed(2)},${(30 - (value / max) * 26).toFixed(2)}`)
-  return (
-    <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden className={`h-8 w-full overflow-visible ${className}`}>
-      <defs>
-        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,32 ${points.join(' ')} 100,32`} fill={`url(#${gradient})`} />
-      <polyline points={points.join(' ')} fill="none" stroke={color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
-}
-
 export function Delta({ current, previous, unit = '%' }: { current: number; previous: number | null; unit?: '%' | 'p.p.' }) {
   if (previous === null) return null
   const value = unit === 'p.p.' ? current - previous : previous ? Math.round(((current - previous) / previous) * 100) : current ? null : 0
@@ -82,17 +62,38 @@ export function Delta({ current, previous, unit = '%' }: { current: number; prev
   )
 }
 
-export function IconTile({ icon: Icon, tone, size = 'md' }: { icon: LucideIcon; tone: Tone; size?: 'sm' | 'md' }) {
+export function IconTile({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone; size?: 'sm' | 'md' }) {
+  const { color } = tones[tone]
   return (
-    <span
-      aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br text-white shadow-soft ${tones[tone].tile} ${
-        size === 'sm' ? 'size-7 rounded-[8px]' : 'size-9 rounded-[10px]'
-      }`}
-    >
-      <Icon className={size === 'sm' ? 'size-4' : 'size-5'} strokeWidth={2.25} />
+    <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-[9px]" style={{ background: `${color}1f`, color }}>
+      <Icon className="size-[1.0625rem]" strokeWidth={2.25} />
     </span>
   )
+}
+
+export function Stat({ label, value, unit, hint, color, size = 'md' }: { label: string; value: ReactNode; unit?: string; hint?: ReactNode; color?: string; size?: 'md' | 'lg' }) {
+  return (
+    <div className="min-w-0">
+      <dt className="flex items-center gap-1.5 text-footnote text-label-secondary">
+        {color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />}
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className={`mt-1 font-display leading-none font-semibold tracking-tight tabular-nums ${size === 'lg' ? 'text-large-title' : 'text-title-2'}`}>
+        {value}
+        {unit && <span className="ml-1 font-sans text-subhead font-medium tracking-normal text-label-secondary">{unit}</span>}
+      </dd>
+      {hint && <dd className="mt-1 text-footnote text-label-tertiary">{hint}</dd>}
+    </div>
+  )
+}
+
+export function StatGrid({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
+  const grid = { 2: 'grid-cols-2', 3: 'grid-cols-2 sm:grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' }[cols]
+  return <dl className={`grid gap-x-6 gap-y-5 ${grid}`}>{children}</dl>
+}
+
+export function Divider() {
+  return <hr className="my-5 border-separator/60" />
 }
 
 interface SegmentedProps {
@@ -135,27 +136,44 @@ export function Segmented({ label, options, value, onChange, stretch = false }: 
   )
 }
 
-export function ProgressRow({ icon, tone, label, value, total }: { icon: LucideIcon; tone: Tone; label: string; value: number; total: number }) {
-  const ratio = total ? value / total : 0
+export function Meter({ label, value, total, color, hint }: { label: string; value: number; total: number; color: string; hint?: string }) {
+  const ratio = total ? Math.min(1, value / total) : 0
   return (
-    <li className="relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[3.75rem] not-first:before:h-px not-first:before:bg-separator/60">
-      <div className="flex items-center gap-3">
-        <IconTile icon={icon} tone={tone} size="sm" />
-        <span className="min-w-0 flex-1 text-subhead font-medium">{label}</span>
-        <span className="shrink-0 text-subhead text-label-secondary tabular-nums">
-          <span className="font-semibold text-label">{number.format(value)}</span> de {number.format(total)}
+    <li className="border-separator/60 py-3 first:pt-0 last:pb-0 not-first:border-t">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 text-subhead">{label}</span>
+        <span className="shrink-0 text-subhead tabular-nums">
+          <span className="font-semibold">{Math.round(ratio * 100)}%</span>
+          <span className="ml-1.5 text-footnote text-label-tertiary">
+            {number.format(value)} de {number.format(total)}
+          </span>
         </span>
       </div>
-      <div
-        className="ml-10 h-1.5 overflow-hidden rounded-full bg-fill-strong"
-        role="progressbar"
-        aria-label={label}
-        aria-valuenow={value}
-        aria-valuemin={0}
-        aria-valuemax={total}
-      >
-        <div className={`h-full rounded-full bg-gradient-to-r ${tones[tone].bar}`} style={{ width: `${ratio * 100}%` }} />
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-fill-strong" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}>
+        <div className="h-full rounded-full" style={{ width: `${ratio * 100}%`, background: color }} />
       </div>
+      {hint && <p className="mt-1.5 text-footnote text-label-tertiary">{hint}</p>}
+    </li>
+  )
+}
+
+export function ProgressRow({ tone, label, value, total }: { icon?: LucideIcon; tone: Tone; label: string; value: number; total: number }) {
+  return <Meter label={label} value={value} total={total} color={tones[tone].color} />
+}
+
+export function Rows({ children }: { children: ReactNode }) {
+  return <ul className="flex flex-col">{children}</ul>
+}
+
+export function Row({ label, value, hint, icon, tone }: { label: ReactNode; value?: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: Tone }) {
+  return (
+    <li className="flex items-center gap-3 border-separator/60 py-3 first:pt-0 last:pb-0 not-first:border-t">
+      {icon && tone && <IconTile icon={icon} tone={tone} />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-subhead">{label}</span>
+        {hint && <span className="block text-footnote text-label-tertiary">{hint}</span>}
+      </span>
+      {value !== undefined && <span className="shrink-0 text-right text-subhead font-semibold tabular-nums">{value}</span>}
     </li>
   )
 }

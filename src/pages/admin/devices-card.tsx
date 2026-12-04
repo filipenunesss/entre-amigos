@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { CircleHelp, Monitor, Smartphone, Tablet, type LucideIcon } from 'lucide-react'
 import type { DeviceStat } from '@/lib/admin'
-import { ProgressRow, Segmented, Section } from './ui'
-import { number, type Tone } from './utils'
+import { Meter, Section, Segmented } from './ui'
+import { number, percentOf, tones } from './utils'
 
 type Role = 'all' | DeviceStat['role']
 
@@ -12,11 +11,11 @@ const roles: { value: Role; label: string }[] = [
   { value: 'participant', label: 'Participante' },
 ]
 
-const kinds: { key: DeviceStat['device']; label: string; icon: LucideIcon; tone: Tone }[] = [
-  { key: 'mobile', label: 'Celular', icon: Smartphone, tone: 'blue' },
-  { key: 'desktop', label: 'Computador', icon: Monitor, tone: 'warm' },
-  { key: 'tablet', label: 'Tablet', icon: Tablet, tone: 'pink' },
-  { key: 'unknown', label: 'Não identificado', icon: CircleHelp, tone: 'green' },
+const kinds: { key: DeviceStat['device']; label: string; color: string }[] = [
+  { key: 'mobile', label: 'Celular', color: tones.blue.color },
+  { key: 'desktop', label: 'Computador', color: tones.warm.color },
+  { key: 'tablet', label: 'Tablet', color: tones.pink.color },
+  { key: 'unknown', label: 'Não identificado', color: tones.gray.color },
 ]
 
 export function DevicesCard({ devices, days }: { devices: DeviceStat[]; days: number }) {
@@ -24,40 +23,43 @@ export function DevicesCard({ devices, days }: { devices: DeviceStat[]; days: nu
   const rows = role === 'all' ? devices : devices.filter((item) => item.role === role)
   const total = rows.reduce((sum, item) => sum + item.total, 0)
   const byKind = (key: DeviceStat['device']) => rows.filter((item) => item.device === key).reduce((sum, item) => sum + item.total, 0)
+  const mobile = percentOf(byKind('mobile'), total)
 
-  const systems = [...rows.reduce((map, item) => map.set(item.os, (map.get(item.os) ?? 0) + item.total), new Map<string, number>())].sort(
-    (a, b) => b[1] - a[1],
-  )
+  const systems = [...rows.reduce((map, item) => map.set(item.os, (map.get(item.os) ?? 0) + item.total), new Map<string, number>())].sort((a, b) => b[1] - a[1])
 
   return (
-    <Section title="Dispositivos" description={`Últimos ${days} dias. Cada pessoa conta uma vez: ao criar o grupo, entrar pelo convite ou abrir o link pessoal.`}>
-      <Segmented label="Quem" options={roles} value={role} onChange={(value) => setRole(value as Role)} stretch />
+    <Section title="Dispositivos" description={`Últimos ${days} dias. Cada pessoa conta uma vez.`}>
+      <div data-print-hide>
+        <Segmented label="Quem" options={roles} value={role} onChange={(value) => setRole(value as Role)} stretch />
+      </div>
 
       {total === 0 ? (
-        <div className="mt-5 flex flex-col items-center gap-2 rounded-field bg-field px-4 py-8 text-center shadow-soft">
-          <Smartphone className="size-6 text-label-tertiary" aria-hidden />
-          <p className="text-subhead text-label-secondary">Nenhum acesso registrado neste período.</p>
-        </div>
+        <p className="py-6 text-subhead text-label-secondary">Nenhum acesso registrado neste período.</p>
       ) : (
         <>
-          <ul className="mt-5 rounded-field bg-field shadow-soft">
+          <p className="mt-5 font-display text-large-title leading-none font-semibold tracking-tight tabular-nums">
+            {mobile}%<span className="ml-1.5 font-sans text-subhead font-medium tracking-normal text-label-secondary">pelo celular</span>
+          </p>
+          <p className="mt-1 text-footnote text-label-tertiary">{number.format(total)} acessos</p>
+          <ul className="mt-5">
             {kinds
               .filter(({ key }) => key !== 'unknown' || byKind(key) > 0)
-              .map(({ key, label, icon, tone }) => (
-                <ProgressRow key={key} icon={icon} tone={tone} label={label} value={byKind(key)} total={total} />
+              .map(({ key, label, color }) => (
+                <Meter key={key} label={label} value={byKind(key)} total={total} color={color} />
               ))}
           </ul>
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Sistemas">
-            {systems.map(([name, count]) => (
-              <li key={name} className="rounded-full bg-fill px-2.5 py-1 text-footnote font-medium">
-                {name} <span className="font-normal text-label-secondary tabular-nums">· {number.format(count)}</span>
-              </li>
+          <p className="mt-5 text-footnote text-label-secondary">
+            {systems.map(([name, count], index) => (
+              <span key={name}>
+                {index > 0 && ' · '}
+                {name} <span className="font-semibold text-label tabular-nums">{percentOf(count, total)}%</span>
+              </span>
             ))}
-          </ul>
+          </p>
         </>
       )}
 
-      <p className="mt-3 px-1 text-footnote text-label-tertiary">iPads com Safari se identificam como Mac e aparecem como computador.</p>
+      <p className="mt-3 text-footnote text-label-tertiary">iPads com Safari aparecem como computador.</p>
     </Section>
   )
 }

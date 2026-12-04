@@ -89,7 +89,7 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
     >
       {!data ? (
         failed ? (
-          <div className="flex flex-col items-start gap-2 rounded-field bg-field p-4 shadow-soft">
+          <div className="flex flex-col items-start gap-2">
             <p className="text-subhead text-label-secondary">Não foi possível carregar o feedback.</p>
             <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 text-subhead font-semibold text-accent">
               Tentar de novo
@@ -100,40 +100,61 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
         )
       ) : (
         <div className={`transition-opacity duration-200 ease-out ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
-          <div className="rounded-field bg-field p-4 shadow-soft">
-            {rated === 0 ? (
-              <p className="text-subhead text-label-secondary">Nenhuma nota nos últimos {days} dias.</p>
-            ) : (
-              <>
-                <p className="text-footnote text-label-secondary">Amaram nos últimos {days} dias</p>
-                <p className="mt-1 flex items-baseline gap-2 tabular-nums">
-                  <span className="text-title-2 font-semibold">{lovePct}%</span>
-                  <span className="text-footnote text-label-secondary">
-                    de {number.format(rated)} {rated === 1 ? 'nota' : 'notas'}
-                    {delta !== 0 ? ` · ${delta > 0 ? '+' : '−'}${Math.abs(delta)} p.p. vs. período anterior` : ''}
-                  </span>
-                </p>
-                <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-fill-strong">
-                  <div className="bg-success" style={{ width: `${(totals.love / rated) * 100}%` }} />
-                  <div className="bg-accent" style={{ width: `${(totals.ok / rated) * 100}%` }} />
-                  <div className="bg-danger" style={{ width: `${(totals.bad / rated) * 100}%` }} />
+          {rated === 0 ? (
+            <p className="text-subhead text-label-secondary">Nenhuma nota nos últimos {days} dias.</p>
+          ) : (
+            <div>
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-footnote text-label-secondary">Amaram jogar</p>
+                  <p className="mt-1 font-display text-large-title leading-none font-semibold tracking-tight tabular-nums">{lovePct}%</p>
                 </div>
-                <p className="mt-2 text-footnote text-label-secondary tabular-nums">
-                  {ratingEmojis[2]} {number.format(totals.love)} · {ratingEmojis[1]} {number.format(totals.ok)} · {ratingEmojis[0]} {number.format(totals.bad)}
+                <p className="shrink-0 text-right text-footnote text-label-secondary tabular-nums">
+                  {number.format(rated)} {rated === 1 ? 'nota' : 'notas'}
+                  {delta !== 0 && (
+                    <span className={`block font-semibold ${delta > 0 ? 'text-success' : 'text-danger'}`}>
+                      {delta > 0 ? '↑' : '↓'} {Math.abs(delta)} p.p.
+                    </span>
+                  )}
                 </p>
-                <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-secondary tabular-nums">
-                  {data.summary.map((row) => (
-                    <li key={row.game} className="inline-flex items-center gap-1.5">
-                      {row.game === 'site' ? <span aria-hidden>💬</span> : <Emoji name={games[row.game].emoji} className="text-[0.9rem]" />}
-                      {row.game === 'site' ? 'Rodapé' : games[row.game].short} {number.format(row.total)}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
+              </div>
+              <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+                {totals.love > 0 && <div className="rounded-full bg-success" style={{ width: `${(totals.love / rated) * 100}%` }} />}
+                {totals.ok > 0 && <div className="rounded-full bg-[#ffcc00]" style={{ width: `${(totals.ok / rated) * 100}%` }} />}
+                {totals.bad > 0 && <div className="rounded-full bg-danger" style={{ width: `${(totals.bad / rated) * 100}%` }} />}
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-4">
+                {[
+                  { emoji: ratingEmojis[2], label: 'Amei', value: totals.love },
+                  { emoji: ratingEmojis[1], label: 'Foi ok', value: totals.ok },
+                  { emoji: ratingEmojis[0], label: 'Não curti', value: totals.bad },
+                ].map(({ emoji, label, value }) => (
+                  <div key={label}>
+                    <p className="text-footnote text-label-secondary">
+                      <span aria-hidden>{emoji}</span> {label}
+                    </p>
+                    <p className="mt-1 text-headline font-semibold tabular-nums">
+                      {number.format(value)}
+                      <span className="ml-1 text-footnote font-normal text-label-tertiary">{Math.round((value / rated) * 100)}%</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-secondary tabular-nums">
+                {data.summary.map((row) => (
+                  <li key={row.game} className="inline-flex items-center gap-1.5">
+                    {row.game === 'site' ? <span aria-hidden>💬</span> : <Emoji name={games[row.game].emoji} className="text-[0.9rem]" />}
+                    {row.game === 'site' ? 'Rodapé' : games[row.game].short}
+                    <span className="font-semibold text-label">{number.format(row.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <hr className="my-5 border-separator/60" />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Segmented label="Filtrar por jogo" options={filters} value={game} onChange={(value) => setGame(value as FeedbackGame | 'all')} />
             {unreadIds.length > 1 && (
               <button type="button" onClick={() => void markRead(unreadIds)} className="min-h-9 px-1 text-footnote font-semibold text-accent">
@@ -148,11 +169,11 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
               Nenhuma mensagem ainda.
             </p>
           ) : (
-            <ul className="mt-3 overflow-hidden rounded-field bg-field shadow-soft">
+            <ul className="mt-3">
               {data.messages.map((item) => (
                 <li
                   key={item.id}
-                  className="relative flex gap-3 px-4 py-3 not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-4 not-first:before:h-px not-first:before:bg-separator/60"
+                  className="flex gap-3 border-separator/60 py-3 last:pb-0 not-first:border-t"
                 >
                   <span aria-hidden className="w-7 shrink-0 pt-0.5 text-center text-[1.35rem] leading-none">
                     {item.rating ? ratingEmojis[item.rating - 1] : '💬'}

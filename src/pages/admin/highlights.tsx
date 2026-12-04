@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { animate, useReducedMotion } from 'motion/react'
 import type { AdminFeedback, AdminStats, Metric } from '@/lib/admin'
-import { Delta, Sparkline } from './ui'
+import { Delta } from './ui'
 import { daysUntil, number, percentOf } from './utils'
 
 function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
@@ -39,36 +39,24 @@ interface TileProps {
   unit?: '%' | 'p.p.'
   detail: string
   color: string
-  series?: number[]
-  bar?: { love: number; ok: number; bad: number }
 }
 
-function Tile({ label, value, previous, suffix, unit, detail, color, series, bar }: TileProps) {
-  const rated = bar ? bar.love + bar.ok + bar.bad : 0
+function Tile({ label, value, previous, suffix, unit, detail, color }: TileProps) {
   return (
-    <li className="flex min-w-0 flex-col rounded-card bg-bg-secondary p-4 sm:p-5">
+    <li className="flex min-h-40 min-w-0 flex-col rounded-card bg-bg-secondary p-4 sm:p-5">
       <p className="flex min-w-0 items-center gap-2 text-footnote font-semibold text-label-secondary">
         <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />
         <span className="leading-tight">{label}</span>
       </p>
-      <p className="mt-3 font-display text-large-title leading-none font-bold tabular-nums">
+      <p className="mt-4 font-display text-large-title leading-none font-semibold tracking-tight tabular-nums">
         <CountUp value={value} suffix={suffix} />
       </p>
-      <p className="mt-1.5 min-h-[1lh]">
-        <Delta current={value} previous={previous} unit={unit} />
-      </p>
-      <div className="mt-3 flex h-8 items-end">
-        {series ? (
-          <Sparkline values={series} color={color} />
-        ) : bar && rated > 0 ? (
-          <div className="mb-3 flex h-2 w-full overflow-hidden rounded-full bg-fill-strong" aria-hidden>
-            <div className="bg-success" style={{ width: `${(bar.love / rated) * 100}%` }} />
-            <div className="bg-accent" style={{ width: `${(bar.ok / rated) * 100}%` }} />
-            <div className="bg-danger" style={{ width: `${(bar.bad / rated) * 100}%` }} />
-          </div>
-        ) : null}
+      <div className="mt-auto pt-4">
+        <p className="min-h-[1lh]">
+          <Delta current={value} previous={previous} unit={unit} />
+        </p>
+        <p className="mt-0.5 text-footnote text-label-tertiary">{detail}</p>
       </div>
-      <p className="mt-2 text-footnote text-label-tertiary">{detail}</p>
     </li>
   )
 }
@@ -92,22 +80,21 @@ export function Highlights({ stats, days, feedback }: { stats: AdminStats; days:
   return (
     <div data-section className="flex flex-col gap-3">
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Grupos criados" value={sum('groups_created')} previous={stats.previous.groups_created} detail={vs(stats.previous.groups_created)} color="#ff5c5c" series={series('groups_created')} />
-        <Tile label="Pessoas que entraram" value={sum('participants_joined')} previous={stats.previous.participants_joined} detail={vs(stats.previous.participants_joined)} color="#0a84ff" series={series('participants_joined')} />
-        <Tile label="Sorteios feitos" value={sum('draws')} previous={stats.previous.draws} detail={vs(stats.previous.draws)} color="#bf5af2" series={series('draws')} />
+        <Tile label="Grupos criados" value={sum('groups_created')} previous={stats.previous.groups_created} detail={vs(stats.previous.groups_created)} color="#ff5c5c" />
+        <Tile label="Pessoas que entraram" value={sum('participants_joined')} previous={stats.previous.participants_joined} detail={vs(stats.previous.participants_joined)} color="#0a84ff" />
+        <Tile label="Sorteios feitos" value={sum('draws')} previous={stats.previous.draws} detail={vs(stats.previous.draws)} color="#bf5af2" />
         <Tile
           label="Amaram jogar"
           value={lovePct}
           suffix="%"
           unit="p.p."
           previous={rated ? previousPct : null}
-          detail={rated ? `${number.format(rated)} ${rated === 1 ? 'nota' : 'notas'} em ${days} dias` : `Sem notas em ${days} dias`}
+          detail={rated ? `😍 ${number.format(ratings.love)} · 🙂 ${number.format(ratings.ok)} · 😕 ${number.format(ratings.bad)}` : `Sem notas em ${days} dias`}
           color="#34c759"
-          bar={ratings}
         />
       </ul>
 
-      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-bg-secondary sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-y-4 rounded-card bg-bg-secondary px-4 py-4 sm:grid-cols-4 sm:px-5">
         {[
           { label: 'Grupos ativos', value: number.format(active.groups), hint: `${number.format(active.drawn)} sorteados` },
           { label: 'Pessoas ativas', value: number.format(active.participants), hint: `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(active.avg_group_size)} por grupo` },
@@ -116,11 +103,11 @@ export function Highlights({ stats, days, feedback }: { stats: AdminStats; days:
         ].map(({ label, value, hint }, index) => (
           <div
             key={label}
-            className={`flex flex-col px-4 py-3 sm:px-5 ${index % 2 === 1 ? 'border-l border-separator/60' : ''} ${index > 1 ? 'border-t border-separator/60 sm:border-t-0' : ''} ${index === 2 ? 'sm:border-l' : ''}`}
+            className={`flex min-w-0 flex-col ${index % 2 === 1 ? 'border-l border-separator/60 pl-4 sm:pl-5' : ''} ${index === 2 ? 'sm:border-l sm:border-separator/60 sm:pl-5' : ''}`}
           >
             <dt className="text-footnote text-label-secondary">{label}</dt>
-            <dd className="mt-0.5 text-title-2 font-semibold tabular-nums">{value}</dd>
-            <dd className="text-footnote text-label-tertiary">{hint}</dd>
+            <dd className="mt-1 font-display text-title-2 leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
+            <dd className="mt-1 text-footnote text-label-tertiary">{hint}</dd>
           </div>
         ))}
       </dl>

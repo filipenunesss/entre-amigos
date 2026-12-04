@@ -1,4 +1,4 @@
-import { CalendarClock, Hourglass, MessageSquareText, TrendingDown, TrendingUp, Trophy, EyeOff, Sparkles, type LucideIcon } from 'lucide-react'
+import { CalendarClock, ChevronRight, Hourglass, MessageSquareText, TrendingDown, TrendingUp, Trophy, EyeOff, Sparkles, type LucideIcon } from 'lucide-react'
 import type { AdminFeedback, AdminStats } from '@/lib/admin'
 import { IconTile, Section } from './ui'
 import { games, number, percentOf, relativeDays, type Tone } from './utils'
@@ -59,27 +59,25 @@ export function SummaryCard({ stats, days, feedback }: { stats: AdminStats; days
   return (
     <Section title="Resumo" description="O que merece atenção agora.">
       {insights.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-field bg-field px-4 py-6 text-subhead text-label-secondary shadow-soft">
+        <p className="flex items-center gap-2 py-6 text-subhead text-label-secondary">
           <Sparkles className="size-4 text-label-tertiary" aria-hidden />
           Tudo tranquilo por aqui.
         </p>
       ) : (
-        <ul className="overflow-hidden rounded-field bg-field shadow-soft">
+        <ul>
           {insights.map(({ icon, tone, text, href }) => {
             const content = (
               <>
-                <IconTile icon={icon} tone={tone} size="sm" />
+                <IconTile icon={icon} tone={tone} />
                 <span className="min-w-0 flex-1 text-subhead">{text}</span>
+                {href && <ChevronRight className="size-4 shrink-0 text-label-tertiary" aria-hidden />}
               </>
             )
-            const row = 'flex items-center gap-3 px-4 py-3'
+            const row = 'flex items-center gap-3 py-3'
             return (
-              <li
-                key={text}
-                className="relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-[3.75rem] not-first:before:h-px not-first:before:bg-separator/60"
-              >
+              <li key={text} className="border-separator/60 first:[&>*]:pt-0 last:[&>*]:pb-0 not-first:border-t">
                 {href ? (
-                  <a href={href} className={`${row} transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-fill/60`}>
+                  <a href={href} className={`${row} transition-opacity duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-70`}>
                     {content}
                   </a>
                 ) : (
@@ -110,23 +108,27 @@ export function FunnelCard({ stats, days }: { stats: AdminStats; days: number })
 
   return (
     <Section title="Funil" description={`Do grupo criado ao resultado visto, nos últimos ${days} dias.`}>
-      <ol className="flex flex-col gap-3">
+      <ol>
         {steps.map((step, index) => (
-          <li key={step.label} className={`flex flex-col gap-1.5 ${index === 2 ? 'mt-3 border-t border-separator/60 pt-4' : ''}`}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-subhead font-medium">{step.label}</span>
-              <span className="shrink-0 text-subhead tabular-nums">
-                <span className="font-semibold">{number.format(step.value)}</span>
-                {step.rate !== null && <span className="text-label-secondary"> · {step.rate}%</span>}
-              </span>
+          <li key={step.label} className={index === 1 || index === 3 ? 'mt-4' : index === 2 ? 'mt-5 border-t border-separator/60 pt-5' : ''}>
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-footnote text-label-secondary">{step.label}</p>
+                <p className="mt-1 font-display text-title-2 leading-none font-semibold tracking-tight tabular-nums">{number.format(step.value)}</p>
+              </div>
+              {step.rate !== null && (
+                <p className="shrink-0 text-right">
+                  <span className="block font-display text-title-2 leading-none font-semibold tracking-tight tabular-nums" style={{ color: step.color }}>
+                    {step.rate}%
+                  </span>
+                  <span className="mt-1 block text-footnote text-label-tertiary">{step.hint}</span>
+                </p>
+              )}
             </div>
-            <div className="h-7 overflow-hidden rounded-[8px] bg-fill-strong/70">
-              <div
-                className="h-full rounded-[8px]"
-                style={{ width: `${step.base ? Math.min(100, Math.max((step.value / step.base) * 100, step.value ? 2 : 0)) : 0}%`, background: step.color }}
-              />
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-fill-strong">
+              <div className="h-full rounded-full" style={{ width: `${step.base ? Math.min(100, Math.max((step.value / step.base) * 100, step.value ? 2 : 0)) : 0}%`, background: step.color }} />
             </div>
-            <span className="text-footnote text-label-tertiary">{step.hint}</span>
+            {step.rate === null && <p className="mt-1.5 text-footnote text-label-tertiary">{step.hint}</p>}
           </li>
         ))}
       </ol>

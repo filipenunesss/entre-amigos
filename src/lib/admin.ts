@@ -195,6 +195,18 @@ const adminGroup = z.object({
   from_wheel: z.boolean().default(false),
   organizer: z.string().nullable().default(null),
   participant_names: z.array(z.string()).default([]),
+  added_by_organizer: z.number().default(0),
+  exclusions: z.number().default(0),
+  colors_drawn: z.number().default(0),
+  wheel_hard: z.number().default(0),
+  wheel_legendary: z.number().default(0),
+  wheel_app_games: z.number().default(0),
+  last_spin_at: z.string().nullable().default(null),
+  last_spin_game: z.enum(['secret', 'colors', 'custom']).nullable().catch(null).default(null),
+  last_spin_rarity: z.enum(['normal', 'hard', 'legendary']).nullable().catch(null).default(null),
+  last_reveal_at: z.string().nullable().default(null),
+  last_activity_at: z.string().nullable().default(null),
+  has_notes: z.boolean().default(false),
 })
 
 const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })

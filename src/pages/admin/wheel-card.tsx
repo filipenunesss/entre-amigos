@@ -1,8 +1,8 @@
-import { ArrowRight, Gem, ListPlus, RotateCw, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Emoji } from '@/components/ui/emoji'
 import type { GameStats, WheelStats } from '@/lib/admin'
-import { ProgressRow, Section } from './ui'
-import { decimal, games, number } from './utils'
+import { Divider, Meter, Section, Stat, StatGrid } from './ui'
+import { decimal, games, number, percentOf, tones } from './utils'
 
 export function WheelCard({ wheel, stats, days }: { wheel: WheelStats; stats: GameStats[]; days: number }) {
   const byGame = Object.fromEntries(stats.map((game) => [game.game, game]))
@@ -11,65 +11,60 @@ export function WheelCard({ wheel, stats, days }: { wheel: WheelStats; stats: Ga
   const hard = byGame.wheel?.period.hard_hits ?? 0
   const options = wheel.rarity_options.normal + wheel.rarity_options.hard + wheel.rarity_options.legendary
   const conversions = (['secret', 'colors'] as const).map((game) => ({ game, period: byGame[game]?.period.from_wheel ?? 0, total: byGame[game]?.total.from_wheel ?? 0 }))
-  const converted = conversions.reduce((sum, item) => sum + item.total, 0)
 
   return (
-    <Section title="Roleta de jogos" description="Como os grupos montam e usam a roleta hoje.">
-      <ul className="rounded-field bg-field shadow-soft">
-        <ProgressRow icon={RotateCw} tone="blue" label="Grupos que já giraram" value={wheel.spun} total={wheel.groups} />
-        <ProgressRow icon={ListPlus} tone="warm" label="Com opções próprias" value={wheel.with_custom} total={wheel.groups} />
-        <ProgressRow icon={Sparkles} tone="pink" label="Com jogos do entramigos" value={wheel.with_app_games} total={wheel.groups} />
-        <ProgressRow icon={Gem} tone="green" label="Usam níveis de chance" value={wheel.with_rarity} total={wheel.groups} />
-      </ul>
+    <Section title="Roleta de jogos" description="Como os grupos montam e usam a roleta.">
+      <StatGrid cols={4}>
+        <Stat label={`Giros em ${days} dias`} value={number.format(spins)} size="lg" />
+        <Stat label="Opções por roleta" value={decimal.format(wheel.avg_options)} size="lg" />
+        <Stat label="Lendárias que caíram" value={number.format(legendary)} size="lg" />
+        <Stat label="Difíceis que caíram" value={number.format(hard)} size="lg" />
+      </StatGrid>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: `Giros em ${days} dias`, value: number.format(spins) },
-          { label: 'Opções por roleta', value: decimal.format(wheel.avg_options) },
-          { label: 'Lendárias que caíram', value: number.format(legendary) },
-          { label: 'Difíceis que caíram', value: number.format(hard) },
-        ].map(({ label, value }) => (
-          <div key={label} className="flex flex-col rounded-field bg-field px-4 py-3 shadow-soft">
-            <dt className="text-footnote text-label-secondary">{label}</dt>
-            <dd className="mt-auto pt-1 text-title-2 font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Divider />
 
-      {options > 0 && (
-        <div className="mt-4 rounded-field bg-field p-4 shadow-soft">
-          <p className="text-footnote text-label-secondary">Níveis das opções nas roletas ativas</p>
-          <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-fill-strong">
-            <div className="bg-accent" style={{ width: `${(wheel.rarity_options.normal / options) * 100}%` }} />
-            <div className="bg-warning" style={{ width: `${(wheel.rarity_options.hard / options) * 100}%` }} />
-            <div className="bg-[#f5c542]" style={{ width: `${(wheel.rarity_options.legendary / options) * 100}%` }} />
-          </div>
-          <p className="mt-2 text-footnote text-label-secondary tabular-nums">
-            {number.format(wheel.rarity_options.normal)} normais · 🔥 {number.format(wheel.rarity_options.hard)} difíceis · 💎 {number.format(wheel.rarity_options.legendary)} lendárias
-          </p>
-        </div>
-      )}
-
-      <div className="mt-4 rounded-field bg-field p-4 shadow-soft">
-        <p className="text-footnote text-label-secondary">Grupos que seguiram para um jogo pela roleta</p>
-        <ul className="mt-2 flex flex-col gap-2">
-          {conversions.map(({ game, period, total }) => (
-            <li key={game} className="flex items-center gap-3">
-              <span aria-hidden className="flex shrink-0 items-center gap-1">
-                <Emoji name="dice" className="text-[1.1rem]" />
-                <ArrowRight className="size-3.5 text-label-tertiary" />
-                <Emoji name={games[game].emoji} className="text-[1.1rem]" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-subhead font-medium">{games[game].label}</span>
-                <span className="block text-footnote text-label-secondary tabular-nums">
-                  {number.format(period)} em {days} dias · {number.format(total)} no total
-                </span>
-              </span>
-            </li>
-          ))}
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
+        <ul>
+          <Meter label="Já giraram" value={wheel.spun} total={wheel.groups} color={games.wheel.color} />
+          <Meter label="Com opções próprias" value={wheel.with_custom} total={wheel.groups} color={tones.warm.color} />
+          <Meter label="Com jogos do entramigos" value={wheel.with_app_games} total={wheel.groups} color={tones.pink.color} />
+          <Meter label="Usam níveis de chance" value={wheel.with_rarity} total={wheel.groups} color={tones.green.color} />
         </ul>
-        {converted === 0 && <p className="mt-2 text-footnote text-label-tertiary">Nenhum grupo seguiu para um jogo pela roleta ainda.</p>}
+
+        <div className="flex flex-col gap-6">
+          {options > 0 && (
+            <div>
+              <p className="text-footnote text-label-secondary">Níveis das opções</p>
+              <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full">
+                <div className="rounded-l-full bg-fill-strong" style={{ width: `${(wheel.rarity_options.normal / options) * 100}%` }} />
+                <div style={{ width: `${(wheel.rarity_options.hard / options) * 100}%`, background: '#ff9500' }} />
+                <div className="rounded-r-full" style={{ width: `${(wheel.rarity_options.legendary / options) * 100}%`, background: '#f5c542' }} />
+              </div>
+              <p className="mt-2 text-footnote text-label-secondary tabular-nums">
+                {percentOf(wheel.rarity_options.normal, options)}% normais · 🔥 {number.format(wheel.rarity_options.hard)} difíceis · 💎 {number.format(wheel.rarity_options.legendary)} lendárias
+              </p>
+            </div>
+          )}
+          <div>
+            <p className="text-footnote text-label-secondary">Seguiram para um jogo pela roleta</p>
+            <ul className="mt-2">
+              {conversions.map(({ game, period, total }) => (
+                <li key={game} className="flex items-center gap-3 border-separator/60 py-2.5 first:pt-0 last:pb-0 not-first:border-t">
+                  <span aria-hidden className="flex shrink-0 items-center gap-1">
+                    <Emoji name="dice" className="text-[1rem]" />
+                    <ArrowRight className="size-3 text-label-tertiary" />
+                    <Emoji name={games[game].emoji} className="text-[1rem]" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-subhead">{games[game].label}</span>
+                  <span className="shrink-0 text-right tabular-nums">
+                    <span className="block text-subhead font-semibold">{number.format(period)}</span>
+                    <span className="block text-footnote text-label-tertiary">{number.format(total)} no total</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </Section>
   )

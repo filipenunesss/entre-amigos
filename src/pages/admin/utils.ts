@@ -12,10 +12,12 @@ export function formatDay(iso: string, options: Intl.DateTimeFormatOptions = { d
 }
 
 export const tones = {
-  warm: { tile: 'from-[#ff5c5c] to-[#ff9f0a]', bar: 'from-[#ff9f0a] to-[#ff5c5c]', text: 'text-[#ff6b3d]' },
-  blue: { tile: 'from-[#0a84ff] to-[#5e5ce6]', bar: 'from-[#5e5ce6] to-[#0a84ff]', text: 'text-[#2f7bff]' },
-  pink: { tile: 'from-[#bf5af2] to-[#ff375f]', bar: 'from-[#ff375f] to-[#bf5af2]', text: 'text-[#e0479e]' },
-  green: { tile: 'from-[#34c759] to-[#30b0c7]', bar: 'from-[#30b0c7] to-[#34c759]', text: 'text-[#28a86a]' },
+  warm: { color: '#ff6b3d' },
+  blue: { color: '#2f7bff' },
+  pink: { color: '#d94fa6' },
+  green: { color: '#2fa865' },
+  purple: { color: '#a55eea' },
+  gray: { color: '#8e8e93' },
 } as const
 
 export type Tone = keyof typeof tones
@@ -67,3 +69,15 @@ export function brDate(iso: string) {
 }
 
 export const percentOf = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
+
+export function timeAgo(iso: string) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
+  if (minutes < 1) return 'agora'
+  if (minutes < 60) return `há ${minutes} min`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `há ${hours} h`
+  const days = Math.round(hours / 24)
+  if (days < 30) return days === 1 ? 'ontem' : `há ${days} dias`
+  const months = Math.round(days / 30)
+  return months === 1 ? 'há 1 mês' : `há ${months} meses`
+}

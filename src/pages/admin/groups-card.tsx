@@ -6,7 +6,7 @@ import { useFeedback } from '@/hooks/use-feedback'
 import { deleteGroup, gameKeys, markAsTest, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
 import { formatBudget, links } from '@/lib/format'
 import { Segmented, Section } from './ui'
-import { number, formatDay, todayBr, daysUntil, relativeDays, games, brDate } from './utils'
+import { number, formatDay, todayBr, daysUntil, relativeDays, games, brDate, formatDateTime, timeAgo } from './utils'
 import { pill } from '@/components/ui/pill'
 
 const filters: { value: GroupFilter; label: string }[] = [
@@ -107,7 +107,7 @@ export function GroupsCard({ onChange, refresh }: { onChange: () => void; refres
     setExporting(true)
     try {
       const { groups: all, total: available } = await listAllGroups(query, filter, sort, game)
-      const header = ['Nome', 'Jogo', 'Veio da roleta', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Cores', 'Opções da roleta', 'Giros', 'Apagado em']
+      const header = ['Nome', 'Jogo', 'Veio da roleta', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Cores', 'Opções da roleta', 'Giros', 'Apagado em', 'Adicionados pelo organizador', 'Regras de quem não tira quem', 'Cores sorteadas', 'Opções difíceis', 'Opções lendárias', 'Último resultado visto', 'Última atividade']
       const rows = all.map((group) => [
         group.name,
         games[group.game].label,
@@ -128,6 +128,13 @@ export function GroupsCard({ onChange, refresh }: { onChange: () => void; refres
         group.wheel_options || null,
         group.wheel_spins || null,
         group.expires_on,
+        group.added_by_organizer,
+        group.game === 'wheel' ? null : group.exclusions,
+        group.game === 'colors' ? group.colors_drawn : null,
+        group.game === 'wheel' ? group.wheel_hard : null,
+        group.game === 'wheel' ? group.wheel_legendary : null,
+        group.last_reveal_at ? brDate(group.last_reveal_at) : null,
+        group.last_activity_at ? brDate(group.last_activity_at) : null,
       ])
       const csv = [header, ...rows].map((row) => row.map(csvCell).join(';')).join('\n')
       const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }))
@@ -326,19 +333,69 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
   const fullDate = (iso: string) =>
     formatDay(iso, iso.slice(0, 4) === todayBr().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 
-  const details: { label: string; value: string; hint?: string }[] = [
-    { label: 'Jogo', value: games[group.game].label, hint: group.from_wheel ? 'veio da roleta' : undefined },
-    { label: 'Organizador', value: group.organizer ?? '—' },
-    { label: 'Criado', value: fullDate(brDate(group.created_at)) },
-    ...(wheel ? [] : [{ label: 'Sorteado', value: group.drawn_at ? fullDate(brDate(group.drawn_at)) : '—' }]),
-    { label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined },
-    ...(wheel ? [] : [{ label: group.game === 'colors' ? 'Valor por presente' : 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' }]),
-    ...(secret ? [{ label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` }] : []),
-    ...(group.game === 'colors' ? [{ label: 'Cores na paleta', value: number.format(group.colors) }] : []),
-    ...(wheel || group.wheel_options ? [{ label: 'Opções da roleta', value: number.format(group.wheel_options), hint: `${number.format(group.wheel_spins)} ${group.wheel_spins === 1 ? 'giro' : 'giros'}` }] : []),
-    ...(wheel ? [] : [{ label: 'Já viram', value: drawn ? `${group.revealed} de ${group.participants}` : '—' }]),
-    { label: 'Com PIN', value: `${group.pins} de ${group.participants}` },
-    { label: 'Apagado em', value: fullDate(group.expires_on), hint: relativeDays(group.expires_on) },
+  const pct = (part: number, whole: number) => (whole ? ` · ${Math.round((part / whole) * 100)}%` : '')
+  const people = group.participants
+  const joinedByInvite = Math.max(0, people - group.added_by_organizer - (group.organizer ? 1 : 0))
+  const stamp = (iso: string) => `${formatDateTime(iso)}`
+  const spinResult =
+    group.last_spin_game === 'custom' ? 'opção própria' : group.last_spin_game ? games[group.last_spin_game].label : null
+  const rarity = group.last_spin_rarity === 'legendary' ? ' · 💎 lendária' : group.last_spin_rarity === 'hard' ? ' · 🔥 difícil' : ''
+
+  type Row = { label: string; value: string; hint?: string; tone?: 'success' | 'danger' }
+  const sections: { title: string; rows: Row[] }[] = [
+    {
+      title: 'Grupo',
+      rows: [
+        { label: 'Jogo', value: games[group.game].label, hint: group.from_wheel ? 'veio da roleta' : undefined },
+        { label: 'Organizador', value: group.organizer ?? '—' },
+        { label: 'Pessoas', value: number.format(people), hint: people > 1 ? `${joinedByInvite} pelo convite · ${group.added_by_organizer} ${group.added_by_organizer === 1 ? 'adicionada' : 'adicionadas'}` : undefined },
+        { label: 'Última atividade', value: group.last_activity_at ? timeAgo(group.last_activity_at) : '—' },
+        { label: 'Observações', value: group.has_notes ? 'Tem' : 'Não tem' },
+        { label: 'Com PIN', value: `${group.pins} de ${people}`, hint: pct(group.pins, people).replace(' · ', '') || undefined },
+      ],
+    },
+    secret
+      ? {
+          title: 'Amigo secreto',
+          rows: [
+            { label: 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' },
+            { label: 'Listas de desejos', value: `${group.wishlists} de ${people}`, hint: pct(group.wishlists, people).replace(' · ', '') || undefined },
+            { label: 'Restrições', value: group.exclusions ? number.format(group.exclusions) : 'Nenhuma', hint: group.exclusions ? 'quem não tira quem' : undefined },
+            { label: 'Situação', value: drawn ? 'Sorteado' : 'Aguardando sorteio', tone: drawn ? 'success' : undefined },
+            ...(drawn ? [{ label: 'Já viram', value: `${group.revealed} de ${people}`, hint: pct(group.revealed, people).replace(' · ', '') || undefined }] : []),
+          ],
+        }
+      : group.game === 'colors'
+        ? {
+            title: 'Amigo das cores',
+            rows: [
+              { label: 'Valor por presente', value: formatBudget(group.budget_cents) ?? 'Livre' },
+              { label: 'Cores na paleta', value: number.format(group.colors) },
+              ...(drawn ? [{ label: 'Cores sorteadas', value: `${group.colors_drawn} diferentes`, hint: `para ${people} pessoas` }] : []),
+              ...(group.exclusions ? [{ label: 'Restrições', value: number.format(group.exclusions), hint: 'quem não tira quem' }] : []),
+              { label: 'Situação', value: drawn ? 'Sorteado' : 'Aguardando sorteio', tone: drawn ? ('success' as const) : undefined },
+              ...(drawn ? [{ label: 'Já viram a cor', value: `${group.revealed} de ${people}`, hint: pct(group.revealed, people).replace(' · ', '') || undefined }] : []),
+            ],
+          }
+        : {
+            title: 'Roleta',
+            rows: [
+              { label: 'Opções', value: number.format(group.wheel_options), hint: group.wheel_app_games ? `${group.wheel_app_games} jogos do entramigos` : undefined },
+              { label: 'Níveis de chance', value: group.wheel_hard || group.wheel_legendary ? `🔥 ${group.wheel_hard} · 💎 ${group.wheel_legendary}` : 'Todas normais' },
+              { label: 'Giros', value: group.wheel_spins ? number.format(group.wheel_spins) : 'Ainda não girou' },
+              ...(group.last_spin_at ? [{ label: 'Último giro', value: timeAgo(group.last_spin_at), hint: spinResult ? `caiu em ${spinResult}${rarity}` : undefined }] : []),
+            ],
+          },
+    {
+      title: 'Datas',
+      rows: [
+        { label: 'Criado', value: stamp(group.created_at) },
+        ...(wheel ? [] : [{ label: 'Sorteado', value: group.drawn_at ? stamp(group.drawn_at) : '—' }]),
+        ...(!wheel && group.last_reveal_at ? [{ label: 'Último visto', value: stamp(group.last_reveal_at) }] : []),
+        ...(wheel ? [] : [{ label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined }]),
+        { label: 'Apaga em', value: fullDate(group.expires_on), hint: relativeDays(group.expires_on), tone: expiresSoon ? 'danger' : undefined },
+      ],
+    },
   ]
 
   return (
@@ -384,23 +441,30 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
 
       {open && (
         <div id={detailId} className="animate-toast-in px-4 pb-4">
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 rounded-field bg-bg-secondary p-4 sm:grid-cols-2">
-            {details.map(({ label, value, hint }) => (
-              <div key={label} className="flex items-baseline justify-between gap-3 sm:block">
-                <dt className="shrink-0 text-footnote text-label-secondary">{label}</dt>
-                <dd className="text-right text-subhead font-medium sm:mt-0.5 sm:text-left">
-                  {value}
-                  {hint && <span className="font-normal text-label-secondary"> · {hint}</span>}
-                </dd>
-              </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sections.map((section) => (
+              <section key={section.title} className="rounded-field bg-bg-secondary px-4 py-3">
+                <h3 className="text-footnote font-semibold text-label-secondary">{section.title}</h3>
+                <dl className="mt-1">
+                  {section.rows.map(({ label, value, hint, tone }) => (
+                    <div key={label} className="flex items-baseline justify-between gap-3 border-separator/60 py-2 not-first:border-t">
+                      <dt className="shrink-0 text-subhead text-label-secondary">{label}</dt>
+                      <dd className="min-w-0 text-right">
+                        <span className={`block text-subhead font-semibold tabular-nums ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : ''}`}>{value}</span>
+                        {hint && <span className="block text-footnote text-label-tertiary">{hint}</span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ))}
-          </dl>
+          </div>
           {group.participant_names.length > 0 && (
             <div className="mt-3 rounded-field bg-bg-secondary p-4">
-              <p className="text-footnote text-label-secondary">Participantes</p>
+              <p className="text-footnote font-semibold text-label-secondary">Participantes</p>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {group.participant_names.map((name, index) => (
-                  <li key={`${name}-${index}`} className="max-w-full truncate rounded-full bg-fill px-2.5 py-1 text-footnote font-medium">
+                  <li key={`${name}-${index}`} className="max-w-full truncate rounded-full bg-field px-2.5 py-1 text-footnote font-medium shadow-soft">
                     {name}
                     {index === 0 && group.organizer === name && <span className="font-normal text-label-secondary"> · organizador</span>}
                   </li>
