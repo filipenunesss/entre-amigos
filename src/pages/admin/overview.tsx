@@ -1,116 +1,55 @@
-import { useState } from 'react'
-import { CalendarCheck, CalendarClock, Eye, Gift, Hourglass, KeyRound, Shuffle, Sparkles, Users } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarCheck, CalendarClock, Eye, Gift, Hourglass, KeyRound, Shuffle, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
-import { gameKeys, runCleanup, type AdminGame, type AdminStats, type DayStats, type Metric, type UpcomingGroup } from '@/lib/admin'
+import { gameKeys, getAdminFeedback, runCleanup, type AdminGame, type AdminStats, type DayStats, type Metric, type UpcomingGroup } from '@/lib/admin'
 import { Emoji } from '@/components/ui/emoji'
 import { formatBudget } from '@/lib/format'
+import { useResource } from '@/hooks/use-resource'
 import { BarChart } from './bar-chart'
+import { Highlights } from './highlights'
+import { FunnelCard, SummaryCard } from './summary'
 import { DeletionsCard } from './deletions-card'
 import { FeedbackCard } from './feedback-card'
 import { DevicesCard } from './devices-card'
 import { GamesCard } from './games-card'
 import { WheelCard } from './wheel-card'
-import { IconTile, ProgressRow, Segmented } from './ui'
-import { number, decimal, formatDay, type Tone, metrics, relativeDays, formatDateTime, games } from './utils'
+import { IconTile, ProgressRow, Segmented, Section } from './ui'
+import { number, decimal, formatDay, metrics, relativeDays, formatDateTime, games } from './utils'
 
 export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: number; onCleanup: () => void }) {
-  const [metric, setMetric] = useState<Metric>('groups_created')
-  const [chartGame, setChartGame] = useState<'all' | AdminGame>('all')
-  const current = metrics.find((item) => item.key === metric) ?? metrics[0]!
-  const perGame = metric !== 'recoveries' && metric !== 'link_resets'
-  const chartData: DayStats[] =
-    chartGame === 'all' || !perGame
-      ? stats.days
-      : stats.days.map((day) => {
-          const value = day.by_game[chartGame]
-          return { ...day, groups_created: value?.groups_created ?? 0, participants_joined: value?.participants_joined ?? 0, draws: value?.draws ?? 0, reveals: value?.reveals ?? 0, spins: value?.spins ?? 0 }
-        })
-  const sumInRange = (key: Metric) => stats.days.reduce((total, day) => total + day[key], 0)
+  const feedback = useResource(() => getAdminFeedback(days, 'all'), String(days))
+  const reloadFeedback = feedback.reload
+  const first = useRef(true)
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    void reloadFeedback()
+  }, [stats, reloadFeedback])
+
+  const feedbackData = feedback.status === 'ready' ? feedback.data : null
   const { active } = stats
-  const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          {
-            icon: CalendarCheck,
-            tone: 'warm' as Tone,
-            label: 'Grupos criados',
-            value: stats.totals.groups_created,
-            detail: `+${number.format(sumInRange('groups_created'))} em ${days} dias`,
-          },
-          {
-            icon: Sparkles,
-            tone: 'blue' as Tone,
-            label: 'Grupos ativos',
-            value: active.groups,
-            detail: `${number.format(active.open)} ${active.open === 1 ? 'aberto' : 'abertos'} · ${number.format(active.drawn)} ${active.drawn === 1 ? 'sorteado' : 'sorteados'}`,
-          },
-          {
-            icon: Users,
-            tone: 'green' as Tone,
-            label: 'Participantes ativos',
-            value: active.participants,
-            detail: `${decimal.format(active.avg_group_size)} por grupo`,
-          },
-          {
-            icon: Shuffle,
-            tone: 'pink' as Tone,
-            label: 'Sorteios feitos',
-            value: stats.totals.draws,
-            detail: `+${number.format(sumInRange('draws'))} em ${days} dias`,
-          },
-        ].map(({ icon, tone, label, value, detail }) => (
-          <li key={label} className="flex flex-col rounded-card bg-bg-secondary p-4 sm:p-5">
-            <p className="flex items-center gap-2 text-subhead font-semibold">
-              <IconTile icon={icon} tone={tone} size="sm" />
-              <span className="min-w-0 leading-tight">{label}</span>
-            </p>
-            <p className="mt-auto pt-4 font-display text-large-title leading-none font-bold tabular-nums">{number.format(value)}</p>
-            <p className="mt-2 min-h-[2lh] text-footnote text-label-secondary sm:min-h-0">{detail}</p>
-          </li>
-        ))}
-      </ul>
+      <Highlights stats={stats} days={days} feedback={feedbackData} />
 
-      <FeedbackCard days={days} refresh={stats} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <SummaryCard stats={stats} days={days} feedback={feedbackData} />
+        <FunnelCard stats={stats} days={days} />
+      </div>
+
+      <ActivityCard stats={stats} days={days} />
 
       {stats.games.length > 0 && <GamesCard stats={stats.games} days={days} since={stats.game_since} />}
 
-      <Card
-        title={`${current.title} por dia`}
-        description={`Últimos ${days} dias, no horário de Brasília${chartGame !== 'all' && perGame ? ` · ${games[chartGame].label}` : ''}.`}
-      >
-        <div className="flex flex-col gap-2">
-          <Segmented
-            label="Métrica"
-            options={metrics.map(({ key, label }) => ({ value: key, label }))}
-            value={metric}
-            onChange={(value) => setMetric(value as Metric)}
-          />
-          {perGame && (
-            <Segmented
-              label="Jogo"
-              options={[{ value: 'all', label: 'Todos' }, ...gameKeys.map((game) => ({ value: game, label: games[game].short }))]}
-              value={chartGame}
-              onChange={(value) => setChartGame(value as 'all' | AdminGame)}
-              stretch
-            />
-          )}
-        </div>
-        <div className="mt-5">
-          <BarChart data={chartData} metric={metric} label={current.title} tone={current.tone} />
-        </div>
-      </Card>
-
-      {stats.wheel && stats.wheel.groups + (stats.games.find((game) => game.game === 'wheel')?.total.groups_created ?? 0) > 0 && (
-        <WheelCard wheel={stats.wheel} stats={stats.games} days={days} />
-      )}
+      <FeedbackCard days={days} refresh={stats} />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card title="Engajamento" description="Grupos que existem hoje no sistema.">
+        <Section title="Engajamento" description="Grupos que existem hoje no sistema.">
           <ul className="rounded-field bg-field shadow-soft">
             <ProgressRow icon={Shuffle} tone="pink" label="Grupos já sorteados" value={active.drawn} total={active.groups} />
             <ProgressRow icon={Gift} tone="warm" label="Com lista de desejos (amigo secreto)" value={active.wishlists} total={active.secret_participants || active.participants} />
@@ -118,27 +57,28 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
             <ProgressRow icon={CalendarCheck} tone="blue" label="Grupos com data da troca" value={active.with_date} total={active.groups} />
             <ProgressRow icon={KeyRound} tone="blue" label="Participantes com PIN" value={active.with_pin} total={active.participants} />
           </ul>
-          <p className="mt-3 px-1 text-footnote text-label-tertiary">
-            {percent(active.revealed, active.drawn_participants)}% de quem participa de um grupo sorteado já viu quem tirou ou a sua cor.
-          </p>
-        </Card>
-
+        </Section>
         <UpcomingCard groups={stats.upcoming} />
       </div>
 
-      <DevicesCard devices={stats.devices} days={days} />
+      {stats.wheel && stats.wheel.groups + (stats.games.find((game) => game.game === 'wheel')?.total.groups_created ?? 0) > 0 && (
+        <WheelCard wheel={stats.wheel} stats={stats.games} days={days} />
+      )}
 
-      <DeletionsCard days={days} created={stats.totals.groups_created} refresh={stats} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <DevicesCard devices={stats.devices} days={days} />
+        <DeletionsCard days={days} created={stats.totals.groups_created} refresh={stats} />
+      </div>
 
-      <Card title="Mais números" description="Sorteados são apagados 45 dias depois da troca e os não sorteados, 30 dias depois. Os totais desde o início continuam contando.">
+      <Section title="Mais números" description="Sorteados são apagados 45 dias depois da troca e os não sorteados, 30 dias depois. Os totais desde o início continuam contando.">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
+            { label: 'Grupos desde o início', value: number.format(stats.totals.groups_created) },
             { label: 'Participantes desde o início', value: number.format(stats.totals.participants_joined) },
+            { label: 'Sorteios desde o início', value: number.format(stats.totals.draws) },
             { label: 'Resultados vistos desde o início', value: number.format(stats.totals.reveals) },
             { label: 'Links recuperados com PIN', value: number.format(stats.totals.recoveries) },
-            { label: 'Novos links gerados', value: number.format(stats.totals.link_resets) },
             { label: 'Orçamento médio', value: active.avg_budget_cents ? (formatBudget(active.avg_budget_cents) ?? '—') : '—' },
-            { label: 'Apagam em 14 dias', value: number.format(active.expiring) },
           ].map(({ label, value }) => (
             <div key={label} className="flex flex-col rounded-field bg-field px-4 py-3 shadow-soft">
               <dt className="text-footnote text-label-secondary">{label}</dt>
@@ -151,16 +91,71 @@ export function Overview({ stats, days, onCleanup }: { stats: AdminStats; days: 
             Contagem desde {formatDay(stats.totals.since, { day: 'numeric', month: 'long', year: 'numeric' })}.
           </p>
         )}
-      </Card>
+      </Section>
 
       <MaintenanceCard cleanup={stats.cleanup} expiring={active.expiring} onDone={onCleanup} />
     </>
   )
 }
 
+function ActivityCard({ stats, days }: { stats: AdminStats; days: number }) {
+  const [metric, setMetric] = useState<Metric>('groups_created')
+  const [chartGame, setChartGame] = useState<'all' | AdminGame>('all')
+  const current = metrics.find((item) => item.key === metric) ?? metrics[0]!
+  const perGame = metric !== 'recoveries' && metric !== 'link_resets'
+  const chartData: DayStats[] =
+    chartGame === 'all' || !perGame
+      ? stats.days
+      : stats.days.map((day) => {
+          const value = day.by_game[chartGame]
+          return { ...day, groups_created: value?.groups_created ?? 0, participants_joined: value?.participants_joined ?? 0, draws: value?.draws ?? 0, reveals: value?.reveals ?? 0, spins: value?.spins ?? 0 }
+        })
+  const total = chartData.reduce((sum, day) => sum + day[metric], 0)
+  const peak = chartData.reduce<DayStats | null>((best, day) => (day[metric] > (best?.[metric] ?? 0) ? day : best), null)
+
+  return (
+    <Section title="Atividade por dia" description={`Últimos ${days} dias, no horário de Brasília.`}>
+      <div className="flex flex-col gap-2" data-print-hide>
+        <Segmented label="Métrica" options={metrics.map(({ key, label }) => ({ value: key, label }))} value={metric} onChange={(value) => setMetric(value as Metric)} />
+        {perGame && (
+          <Segmented
+            label="Jogo"
+            options={[{ value: 'all', label: 'Todos' }, ...gameKeys.map((game) => ({ value: game, label: games[game].short }))]}
+            value={chartGame}
+            onChange={(value) => setChartGame(value as 'all' | AdminGame)}
+            stretch
+          />
+        )}
+      </div>
+      <dl className="mt-5 grid grid-cols-3 gap-3">
+        {[
+          { label: 'Total', value: number.format(total) },
+          { label: 'Média por dia', value: decimal.format(total / Math.max(1, chartData.length)) },
+          { label: 'Melhor dia', value: peak ? formatDay(peak.day, { day: '2-digit', month: '2-digit' }) : '—', hint: peak ? `(${number.format(peak[metric])})` : undefined },
+        ].map(({ label, value, hint }) => (
+          <div key={label} className="min-w-0">
+            <dt className="truncate text-footnote text-label-secondary">{label}</dt>
+            <dd className="mt-0.5 text-title-2 font-semibold tabular-nums">
+              {value}
+              {hint && <span className="ml-1 text-footnote font-normal text-label-tertiary">{hint}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="sr-only print:not-sr-only print:mt-2 print:text-footnote">
+        {current.title}
+        {chartGame !== 'all' && perGame ? ` · ${games[chartGame].label}` : ''}
+      </p>
+      <div className="mt-5">
+        <BarChart data={chartData} metric={metric} label={current.title} tone={current.tone} />
+      </div>
+    </Section>
+  )
+}
+
 function UpcomingCard({ groups }: { groups: UpcomingGroup[] }) {
   return (
-    <Card title="Próximas trocas" description="Os próximos grupos com data marcada.">
+    <Section id="trocas" title="Próximas trocas" description="Os próximos grupos com data marcada.">
       {groups.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-field bg-field px-4 py-8 text-center shadow-soft">
           <CalendarClock className="size-6 text-label-tertiary" aria-hidden />
@@ -201,7 +196,7 @@ function UpcomingCard({ groups }: { groups: UpcomingGroup[] }) {
           })}
         </ul>
       )}
-    </Card>
+    </Section>
   )
 }
 
@@ -239,7 +234,7 @@ function MaintenanceCard({
   }
 
   return (
-    <Card title="Manutenção" description="A limpeza automática roda todo dia às 3h (Brasília).">
+    <Section title="Manutenção" description="A limpeza automática roda todo dia às 3h (Brasília).">
       <ul className="rounded-field bg-field shadow-soft">
         <li className="flex items-center gap-3 px-4 py-3">
           <IconTile icon={Sparkles} tone="blue" size="sm" />
@@ -265,6 +260,6 @@ function MaintenanceCard({
       <Button variant="secondary" block onClick={() => void handleRun()} loading={running} icon={<Sparkles className="size-5" aria-hidden />} className="mt-4">
         Executar limpeza agora
       </Button>
-    </Card>
+    </Section>
   )
 }

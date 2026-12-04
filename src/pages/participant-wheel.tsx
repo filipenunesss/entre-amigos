@@ -57,7 +57,7 @@ interface WheelViewProps {
   channel: string
   wheel: WheelData
   organizer: string | null
-  reload: () => Promise<void>
+  reload: () => Promise<unknown>
 }
 
 export function WheelView({ token, channel, wheel, organizer, reload }: WheelViewProps) {

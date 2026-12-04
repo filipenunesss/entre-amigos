@@ -61,3 +61,9 @@ export function relativeDays(iso: string) {
 export function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
+
+export function brDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
+export const percentOf = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)

@@ -239,3 +239,32 @@
     opacity: 0;
   }
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  [data-print-hide],
+  [aria-live] {
+    display: none !important;
+  }
+
+  body[data-print] [data-section]:not([data-print-target]) {
+    display: none !important;
+  }
+
+  [data-section] {
+    break-inside: avoid;
+  }
+}

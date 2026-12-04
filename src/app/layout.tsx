@@ -19,7 +19,7 @@ export function Layout() {
   return (
     <FeedbackProvider>
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-10 border-b border-separator/60 bg-bg pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-10 print:hidden border-b border-separator/60 bg-bg pt-[env(safe-area-inset-top)]">
           <div className="relative flex h-14 items-center justify-center px-5">
             <Link
               to="/"
@@ -56,7 +56,7 @@ export function Layout() {
         <main className={`mx-auto w-full ${width} flex-1 px-5 pt-8 pb-16`}>
           <Outlet />
         </main>
-        <footer className="flex flex-col items-center gap-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-label-tertiary">
+        <footer className="print:hidden flex flex-col items-center gap-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-label-tertiary">
           <PiexSignature className="hover:text-label" />
         </footer>
       </div>

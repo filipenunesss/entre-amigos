@@ -359,5 +359,5 @@ export function errorMessage(error: unknown) {
 export interface ContentProps {
   token: string
   view: AdminView
-  reload: () => Promise<void>
+  reload: () => Promise<unknown>
 }

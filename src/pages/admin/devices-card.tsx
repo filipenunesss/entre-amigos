@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { CircleHelp, Monitor, Smartphone, Tablet, type LucideIcon } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import type { DeviceStat } from '@/lib/admin'
-import { ProgressRow, Segmented } from './ui'
+import { ProgressRow, Segmented, Section } from './ui'
 import { number, type Tone } from './utils'
 
 type Role = 'all' | DeviceStat['role']
@@ -31,7 +30,7 @@ export function DevicesCard({ devices, days }: { devices: DeviceStat[]; days: nu
   )
 
   return (
-    <Card title="Dispositivos" description={`Últimos ${days} dias. Cada pessoa conta uma vez: ao criar o grupo, entrar pelo convite ou abrir o link pessoal.`}>
+    <Section title="Dispositivos" description={`Últimos ${days} dias. Cada pessoa conta uma vez: ao criar o grupo, entrar pelo convite ou abrir o link pessoal.`}>
       <Segmented label="Quem" options={roles} value={role} onChange={(value) => setRole(value as Role)} stretch />
 
       {total === 0 ? (
@@ -59,6 +58,6 @@ export function DevicesCard({ devices, days }: { devices: DeviceStat[]; days: nu
       )}
 
       <p className="mt-3 px-1 text-footnote text-label-tertiary">iPads com Safari se identificam como Mac e aparecem como computador.</p>
-    </Card>
+    </Section>
   )
 }

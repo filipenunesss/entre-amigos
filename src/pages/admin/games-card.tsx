@@ -1,7 +1,7 @@
-import { Card } from '@/components/ui/card'
 import { Emoji } from '@/components/ui/emoji'
 import type { GameStats } from '@/lib/admin'
 import { decimal, formatDay, games, number, trend } from './utils'
+import { Section } from './ui'
 
 function Trend({ current, previous }: { current: number; previous: number }) {
   const value = trend(current, previous)
@@ -32,7 +32,7 @@ export function GamesCard({ stats, days, since }: { stats: GameStats[]; days: nu
   const created = stats.reduce((sum, game) => sum + game.period.groups_created, 0)
 
   return (
-    <Card title="Jogos" description={`Como cada jogo foi nos últimos ${days} dias, comparado aos ${days} dias anteriores.`}>
+    <Section title="Jogos" description={`Como cada jogo foi nos últimos ${days} dias, comparado aos ${days} dias anteriores.`}>
       {created > 0 && (
         <div className="mb-5">
           <div className="flex h-3 overflow-hidden rounded-full bg-fill-strong" role="img" aria-label={stats.map((g) => `${games[g.game].label}: ${percent(g.period.groups_created, created)}`).join(', ')}>
@@ -99,6 +99,6 @@ export function GamesCard({ stats, days, since }: { stats: GameStats[]; days: nu
           Separação por jogo desde {formatDay(since, { day: 'numeric', month: 'long', year: 'numeric' })}. Grupos que já foram apagados antes disso entram só no total geral.
         </p>
       )}
-    </Card>
+    </Section>
   )
 }

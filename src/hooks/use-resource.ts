@@ -15,9 +15,11 @@ function toResult<T>(promise: Promise<T>): Promise<Result<T>> {
 export function useResource<T>(load: () => Promise<T>, key: string) {
   const [entry, setEntry] = useState<{ key: string; result: Result<T> } | null>(null)
   const loadRef = useRef(load)
+  const keyRef = useRef(key)
 
   useEffect(() => {
     loadRef.current = load
+    keyRef.current = key
   })
 
   useEffect(() => {
@@ -32,7 +34,9 @@ export function useResource<T>(load: () => Promise<T>, key: string) {
 
   const reload = useCallback(async () => {
     const result = await toResult(loadRef.current())
+    if (keyRef.current !== key) return false
     setEntry((current) => (result.status === 'error' && !result.gone && current?.key === key && current.result.status === 'ready' ? current : { key, result }))
+    return result.status === 'ready'
   }, [key])
 
   const state: State<T> = entry && entry.key === key ? entry.result : { status: 'loading' }

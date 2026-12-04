@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, RefreshCw } from 'lucide-react'
+import { FileDown, LogOut, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useFeedback } from '@/hooks/use-feedback'
@@ -8,8 +8,8 @@ import { useResource } from '@/hooks/use-resource'
 import { adminClient, getAdminStats } from '@/lib/admin'
 import { GroupsCard } from './groups-card'
 import { Overview } from './overview'
-import { Segmented } from './ui'
-import { pill } from '@/components/ui/pill'
+import { IconButton, Segmented } from './ui'
+import { exportPdf } from './print'
 
 const ranges = [7, 30, 90]
 
@@ -17,8 +17,16 @@ export function Dashboard({ email }: { email: string }) {
   const { toast } = useFeedback()
   const [days, setDays] = useState(30)
   const [refreshing, setRefreshing] = useState(false)
-  const [version, setVersion] = useState(0)
-  const stats = useResource(() => getAdminStats(days), String(days))
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const stats = useResource(
+    () =>
+      getAdminStats(days).then((result) => {
+        setUpdatedAt(new Date())
+        return result
+      }),
+    String(days),
+  )
+  const data = stats.status === 'ready' ? stats.data : null
 
   useAutoRefresh(stats.reload, 60_000)
 
@@ -26,10 +34,9 @@ export function Dashboard({ email }: { email: string }) {
 
   async function refresh() {
     setRefreshing(true)
-    await stats.reload()
-    setVersion((value) => value + 1)
+    const ok = await stats.reload()
     setRefreshing(false)
-    toast('Dados atualizados')
+    toast(ok ? 'Dados atualizados' : 'Não foi possível atualizar. Mostrando os últimos dados.')
   }
 
   if (stats.status === 'error') {
@@ -51,48 +58,34 @@ export function Dashboard({ email }: { email: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-4">
+      <section data-section className="flex flex-col gap-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-subhead font-medium text-label-secondary">Painel geral</p>
-            <h1 className="mt-1 font-display text-large-title font-bold">
-              entr<span className="text-[#ff5c5c]">a</span>migos em números
-            </h1>
-            <p className="mt-1 truncate text-footnote text-label-tertiary">Conectado como {email}</p>
+            <h1 className="font-display text-large-title font-bold sm:text-hero">Painel</h1>
+            <p className="mt-1 truncate text-subhead text-label-secondary">
+              {updatedAt ? `Atualizado às ${updatedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Carregando'} · {email}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={signOut}
-            aria-label="Sair"
-            title="Sair"
-            className="group -mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-label-secondary transition hover:text-label"
-          >
-            <span className="inline-flex size-9 items-center justify-center rounded-full bg-fill-strong transition group-hover:brightness-95 dark:group-hover:brightness-125">
-              <LogOut className="size-4" aria-hidden />
-            </span>
-          </button>
+          <div data-print-hide className="-mr-1 flex shrink-0 items-center">
+            <IconButton icon={RefreshCw} label="Atualizar" onClick={() => void refresh()} disabled={refreshing} spinning={refreshing} />
+            <IconButton icon={FileDown} label="Exportar o painel em PDF" onClick={() => exportPdf(`painel ${days} dias`)} disabled={!data} />
+            <IconButton icon={LogOut} label="Sair" onClick={signOut} />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-print-hide>
           <Segmented
             label="Período"
             options={ranges.map((value) => ({ value: String(value), label: `${value} dias` }))}
             value={String(days)}
             onChange={(value) => setDays(Number(value))}
           />
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className={`${pill} sm:ml-auto`}>
-            <RefreshCw className={`size-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
-            Atualizar
-          </button>
         </div>
+        <p className="hidden text-subhead text-label-secondary print:block">Últimos {days} dias</p>
       </section>
 
-      {stats.status === 'loading' ? (
-        <LoadingState />
-      ) : (
-        <Overview stats={stats.data} days={days} onCleanup={() => void stats.reload()} />
-      )}
+      {!data ? <LoadingState /> : <Overview stats={data} days={days} onCleanup={() => void stats.reload()} />}
 
-      <GroupsCard key={version} onChange={() => void stats.reload()} />
+      <GroupsCard refresh={data} onChange={() => void stats.reload()} />
     </div>
   )
 }

@@ -171,7 +171,7 @@ export function ParticipantPage() {
   return <ParticipantContent token={token} view={view.data} reload={view.reload} />
 }
 
-function ParticipantContent({ token, view, reload }: { token: string; view: ParticipantView; reload: () => Promise<void> }) {
+function ParticipantContent({ token, view, reload }: { token: string; view: ParticipantView; reload: () => Promise<unknown> }) {
   const location = useLocation()
   const state = location.state as { justJoined?: boolean; focusReveal?: boolean; focusPin?: boolean } | null
   const justJoined = state?.justJoined === true

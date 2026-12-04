@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Check, MessageSquareText } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import { Emoji } from '@/components/ui/emoji'
 import { useFeedback } from '@/hooks/use-feedback'
 import { getAdminFeedback, markFeedbackRead, type AdminFeedback, type FeedbackGame } from '@/lib/admin'
 import { ratingEmojis } from '@/lib/feedback'
-import { Segmented } from './ui'
+import { Segmented, Section } from './ui'
 import { formatDateTime, games, number } from './utils'
 
 const filters: { value: FeedbackGame | 'all'; label: string }[] = [
@@ -19,35 +18,48 @@ const filters: { value: FeedbackGame | 'all'; label: string }[] = [
 const moments = { reveal: 'depois de ver o resultado', all_revealed: 'quando todos viram', spin: 'depois do giro', footer: 'pelo rodapé' } as const
 const roles = { organizer: 'Organizador', participant: 'Participante', visitor: 'Visitante' } as const
 
+function setRead(data: AdminFeedback, ids: string[], read: boolean): AdminFeedback {
+  let changed = 0
+  const messages = data.messages.map((item) => {
+    if (!ids.includes(item.id) || item.read === read) return item
+    changed += 1
+    return { ...item, read }
+  })
+  return { ...data, messages, unread: Math.max(0, data.unread + (read ? -changed : changed)) }
+}
+
 export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown }) {
   const { toast } = useFeedback()
   const [game, setGame] = useState<FeedbackGame | 'all'>('all')
   const [state, setState] = useState<{ key: string; data: AdminFeedback } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const key = `${days}:${game}`
-  const data = state?.key === key ? state.data : null
+  const data = state?.data ?? null
+  const stale = state !== null && state.key !== key
 
   useEffect(() => {
     let active = true
     getAdminFeedback(days, game).then(
-      (result) => active && setState({ key: `${days}:${game}`, data: result }),
-      () => active && setState(null),
+      (result) => {
+        if (!active) return
+        setState({ key: `${days}:${game}`, data: result })
+        setFailed(false)
+      },
+      () => active && setFailed(true),
     )
     return () => {
       active = false
     }
-  }, [days, game, refresh])
+  }, [days, game, refresh, attempt])
 
   async function markRead(ids: string[]) {
-    if (!data || ids.length === 0) return
-    const previous = data
-    setState({
-      key,
-      data: { ...data, unread: Math.max(0, data.unread - ids.length), messages: data.messages.map((item) => (ids.includes(item.id) ? { ...item, read: true } : item)) },
-    })
+    if (ids.length === 0) return
+    setState((current) => current && { key: current.key, data: setRead(current.data, ids, true) })
     try {
       await markFeedbackRead(ids)
     } catch (err) {
-      setState({ key, data: previous })
+      setState((current) => current && { key: current.key, data: setRead(current.data, ids, false) })
       toast(err instanceof Error ? err.message : 'Não foi possível marcar como lido.')
     }
   }
@@ -63,21 +75,31 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
   const unreadIds = data?.messages.filter((item) => !item.read).map((item) => item.id) ?? []
 
   return (
-    <Card
+    <Section
+      id="feedback"
       title="Feedback"
       description="O que as pessoas dizem depois de jogar. Mensagens não lidas primeiro."
       action={
         data && data.unread > 0 ? (
-          <span className="shrink-0 pt-1 text-footnote font-semibold text-accent tabular-nums">
+          <span className="shrink-0 px-1 text-footnote font-semibold text-accent tabular-nums">
             {number.format(data.unread)} {data.unread === 1 ? 'nova' : 'novas'}
           </span>
         ) : undefined
       }
     >
       {!data ? (
-        <p className="text-subhead text-label-tertiary">Carregando…</p>
+        failed ? (
+          <div className="flex flex-col items-start gap-2 rounded-field bg-field p-4 shadow-soft">
+            <p className="text-subhead text-label-secondary">Não foi possível carregar o feedback.</p>
+            <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 text-subhead font-semibold text-accent">
+              Tentar de novo
+            </button>
+          </div>
+        ) : (
+          <p className="text-subhead text-label-tertiary">Carregando…</p>
+        )
       ) : (
-        <>
+        <div className={`transition-opacity duration-200 ease-out ${stale ? 'opacity-60' : ''}`} aria-busy={stale}>
           <div className="rounded-field bg-field p-4 shadow-soft">
             {rated === 0 ? (
               <p className="text-subhead text-label-secondary">Nenhuma nota nos últimos {days} dias.</p>
@@ -157,8 +179,8 @@ export function FeedbackCard({ days, refresh }: { days: number; refresh: unknown
               ))}
             </ul>
           )}
-        </>
+        </div>
       )}
-    </Card>
+    </Section>
   )
 }

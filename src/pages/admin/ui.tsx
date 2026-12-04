@@ -1,5 +1,86 @@
-import type { LucideIcon } from 'lucide-react'
+import { useId, useRef, type ReactNode } from 'react'
+import { FileDown, type LucideIcon } from 'lucide-react'
+import { exportPdf } from './print'
 import { number, tones, type Tone } from './utils'
+
+interface SectionProps {
+  title: string
+  description?: string
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+  id?: string
+}
+
+export function Section({ title, description, action, children, className = '', id }: SectionProps) {
+  const ref = useRef<HTMLElement>(null)
+  const headingId = useId()
+  return (
+    <section ref={ref} id={id} aria-labelledby={headingId} data-section className={`min-w-0 scroll-mt-20 rounded-card bg-bg-secondary p-5 sm:p-6 ${className}`}>
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={headingId} className="text-title-2 font-semibold">
+            {title}
+          </h2>
+          {description && <p className="mt-1 text-subhead text-label-secondary">{description}</p>}
+        </div>
+        <div data-print-hide className="-mt-1 -mr-1 flex shrink-0 items-center gap-1">
+          {action}
+          <IconButton icon={FileDown} label={`Exportar ${title.toLowerCase()} em PDF`} onClick={() => exportPdf(title, ref.current)} />
+        </div>
+      </header>
+      {children}
+    </section>
+  )
+}
+
+export function IconButton({ icon: Icon, label, onClick, disabled = false, spinning = false }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; spinning?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="inline-flex size-10 items-center justify-center rounded-full text-label-secondary transition-[transform,color,background-color] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-fill-strong/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-label"
+    >
+      <Icon className={`size-[1.125rem] ${spinning ? 'animate-spin' : ''}`} aria-hidden />
+    </button>
+  )
+}
+
+export function Sparkline({ values, color, className = '' }: { values: number[]; color: string; className?: string }) {
+  const gradient = `spark${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  if (values.length < 2) return null
+  const max = Math.max(...values, 1)
+  const step = 100 / (values.length - 1)
+  const points = values.map((value, index) => `${(index * step).toFixed(2)},${(30 - (value / max) * 26).toFixed(2)}`)
+  return (
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden className={`h-8 w-full overflow-visible ${className}`}>
+      <defs>
+        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,32 ${points.join(' ')} 100,32`} fill={`url(#${gradient})`} />
+      <polyline points={points.join(' ')} fill="none" stroke={color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+export function Delta({ current, previous, unit = '%' }: { current: number; previous: number | null; unit?: '%' | 'p.p.' }) {
+  if (previous === null) return null
+  const value = unit === 'p.p.' ? current - previous : previous ? Math.round(((current - previous) / previous) * 100) : current ? null : 0
+  if (value === null) return <span className="text-footnote font-semibold text-success">novo</span>
+  if (value === 0) return <span className="text-footnote font-medium text-label-tertiary">estável</span>
+  return (
+    <span className={`text-footnote font-semibold tabular-nums ${value > 0 ? 'text-success' : 'text-danger'}`}>
+      {value > 0 ? '↑' : '↓'} {Math.abs(value)}
+      {unit === '%' ? '%' : ' p.p.'}
+    </span>
+  )
+}
 
 export function IconTile({ icon: Icon, tone, size = 'md' }: { icon: LucideIcon; tone: Tone; size?: 'sm' | 'md' }) {
   return (

@@ -10,7 +10,7 @@ import { collectErrors, groupForm, type FieldErrors } from '@/validation/forms'
 import { useCopy } from '@/i18n/use-locale'
 import { copy, errorMessage } from './copy'
 
-export function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; onSaved: () => Promise<void> }) {
+export function EditGroup({ token, view, onSaved }: { token: string; view: AdminView; onSaved: () => Promise<unknown> }) {
   const { group } = view
   const [values, setValues] = useState<GroupFormValues>({
     name: group.name,

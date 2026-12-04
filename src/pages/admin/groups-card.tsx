@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { CalendarCheck, Check, ChevronDown, Copy, Download, ExternalLink, FlaskConical, Hourglass, LoaderCircle, RotateCw, Search, Trash2, Users } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useFeedback } from '@/hooks/use-feedback'
 import { deleteGroup, gameKeys, markAsTest, GROUPS_PAGE, listAllGroups, listGroups, type AdminGroup, type GameFilter, type GroupFilter, type GroupSort } from '@/lib/admin'
 import { formatBudget, links } from '@/lib/format'
-import { Segmented } from './ui'
-import { number, formatDay, todayBr, daysUntil, relativeDays, games } from './utils'
+import { Segmented, Section } from './ui'
+import { number, formatDay, todayBr, daysUntil, relativeDays, games, brDate } from './utils'
 import { pill } from '@/components/ui/pill'
 
 const filters: { value: GroupFilter; label: string }[] = [
@@ -29,11 +28,12 @@ const gameFilters: { value: GameFilter; label: string }[] = [{ value: 'all', lab
 type GroupsResult = { key: string; groups: AdminGroup[]; total: number; error: boolean }
 
 function csvCell(value: string | number | null) {
-  const text = value === null ? '' : String(value)
-  return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  const raw = value === null ? '' : String(value)
+  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export function GroupsCard({ onChange }: { onChange: () => void }) {
+export function GroupsCard({ onChange, refresh }: { onChange: () => void; refresh?: unknown }) {
   const { toast, confirm } = useFeedback()
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -53,6 +53,10 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   }, [search])
 
   const key = `${filter}:${sort}:${game}:${query}`
+  const keyRef = useRef(key)
+  useEffect(() => {
+    keyRef.current = key
+  })
   const loading = result === null
   const searching = !loading && (result.key !== key || search.trim() !== query)
   const groups = result?.groups ?? []
@@ -78,13 +82,20 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
     return () => {
       active = false
     }
-  }, [key, query, filter, sort, game, toast])
+  }, [key, query, filter, sort, game, toast, refresh])
 
   async function loadMore() {
     setLoadingMore(true)
     try {
+      const requested = key
       const page = await listGroups(query, filter, sort, game, groups.length)
-      if (result?.key === key) store({ ...result, groups: [...result.groups, ...page.groups], total: page.total })
+      if (keyRef.current !== requested) return
+      setResult((current) => {
+        if (!current || current.key !== requested) return current
+        const next = { ...current, groups: [...current.groups, ...page.groups], total: page.total }
+        cache.current.set(requested, next)
+        return next
+      })
     } catch {
       toast('Não foi possível carregar mais grupos.')
     } finally {
@@ -95,7 +106,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   async function exportCsv() {
     setExporting(true)
     try {
-      const all = await listAllGroups(query, filter, sort, game)
+      const { groups: all, total: available } = await listAllGroups(query, filter, sort, game)
       const header = ['Nome', 'Jogo', 'Veio da roleta', 'Organizador', 'Participantes (nomes)', 'Código', 'Situação', 'Criado em', 'Sorteado em', 'Troca', 'Orçamento (R$)', 'Participantes', 'Com lista', 'Já viram', 'Com PIN', 'Cores', 'Opções da roleta', 'Giros', 'Apagado em']
       const rows = all.map((group) => [
         group.name,
@@ -105,8 +116,8 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
         group.participant_names.join(', '),
         group.invite_code,
         group.game === 'wheel' ? 'Roleta' : group.status === 'drawn' ? 'Sorteado' : 'Aguardando sorteio',
-        group.created_at.slice(0, 10),
-        group.drawn_at?.slice(0, 10) ?? null,
+        brDate(group.created_at),
+        group.drawn_at ? brDate(group.drawn_at) : null,
         group.event_date,
         group.budget_cents === null ? null : (group.budget_cents / 100).toFixed(2).replace('.', ','),
         group.participants,
@@ -125,7 +136,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
       anchor.download = `entramigos-grupos-${todayBr()}.csv`
       anchor.click()
       URL.revokeObjectURL(url)
-      toast(`${number.format(all.length)} ${all.length === 1 ? 'grupo exportado' : 'grupos exportados'}`)
+      toast(all.length < available ? `${number.format(all.length)} de ${number.format(available)} grupos exportados (limite do arquivo)` : `${number.format(all.length)} ${all.length === 1 ? 'grupo exportado' : 'grupos exportados'}`)
     } catch {
       toast('Não foi possível exportar os grupos.')
     } finally {
@@ -186,7 +197,8 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
   }
 
   return (
-    <Card
+    <Section
+      id="grupos"
       title="Grupos"
       description="Jogo, nome, código, organizador e participantes de cada grupo. Listas de desejos, cores sorteadas e opções da roleta não aparecem aqui."
       action={
@@ -288,7 +300,7 @@ export function GroupsCard({ onChange }: { onChange: () => void }) {
           </>
         )}
       </div>
-    </Card>
+    </Section>
   )
 }
 
@@ -317,8 +329,8 @@ function GroupRow({ group, open, deleting, onToggle, onCopyCode, onCopyLink, onD
   const details: { label: string; value: string; hint?: string }[] = [
     { label: 'Jogo', value: games[group.game].label, hint: group.from_wheel ? 'veio da roleta' : undefined },
     { label: 'Organizador', value: group.organizer ?? '—' },
-    { label: 'Criado', value: fullDate(group.created_at.slice(0, 10)) },
-    ...(wheel ? [] : [{ label: 'Sorteado', value: group.drawn_at ? fullDate(group.drawn_at.slice(0, 10)) : '—' }]),
+    { label: 'Criado', value: fullDate(brDate(group.created_at)) },
+    ...(wheel ? [] : [{ label: 'Sorteado', value: group.drawn_at ? fullDate(brDate(group.drawn_at)) : '—' }]),
     { label: 'Troca', value: group.event_date ? fullDate(group.event_date) : 'Sem data', hint: group.event_date ? relativeDays(group.event_date) : undefined },
     ...(wheel ? [] : [{ label: group.game === 'colors' ? 'Valor por presente' : 'Orçamento', value: formatBudget(group.budget_cents) ?? 'Livre' }]),
     ...(secret ? [{ label: 'Listas de desejos', value: `${group.wishlists} de ${group.participants}` }] : []),

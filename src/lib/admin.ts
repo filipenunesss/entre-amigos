@@ -237,12 +237,14 @@ export async function runCleanup() {
 
 export async function listAllGroups(search: string, filter: GroupFilter, sort: GroupSort, game: GameFilter) {
   const all: AdminGroup[] = []
+  let total = 0
   for (let offset = 0; offset < 5000; offset += 100) {
     const page = await listGroups(search, filter, sort, game, offset, 100)
+    total = page.total
     all.push(...page.groups)
     if (all.length >= page.total || page.groups.length === 0) break
   }
-  return all
+  return { groups: all, total }
 }
 
 const deletions = z.object({

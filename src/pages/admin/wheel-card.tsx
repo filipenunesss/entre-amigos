@@ -1,8 +1,7 @@
 import { ArrowRight, Gem, ListPlus, RotateCw, Sparkles } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import { Emoji } from '@/components/ui/emoji'
 import type { GameStats, WheelStats } from '@/lib/admin'
-import { ProgressRow } from './ui'
+import { ProgressRow, Section } from './ui'
 import { decimal, games, number } from './utils'
 
 export function WheelCard({ wheel, stats, days }: { wheel: WheelStats; stats: GameStats[]; days: number }) {
@@ -15,7 +14,7 @@ export function WheelCard({ wheel, stats, days }: { wheel: WheelStats; stats: Ga
   const converted = conversions.reduce((sum, item) => sum + item.total, 0)
 
   return (
-    <Card title="Roleta de jogos" description="Como os grupos montam e usam a roleta hoje.">
+    <Section title="Roleta de jogos" description="Como os grupos montam e usam a roleta hoje.">
       <ul className="rounded-field bg-field shadow-soft">
         <ProgressRow icon={RotateCw} tone="blue" label="Grupos que já giraram" value={wheel.spun} total={wheel.groups} />
         <ProgressRow icon={ListPlus} tone="warm" label="Com opções próprias" value={wheel.with_custom} total={wheel.groups} />
@@ -72,6 +71,6 @@ export function WheelCard({ wheel, stats, days }: { wheel: WheelStats; stats: Ga
         </ul>
         {converted === 0 && <p className="mt-2 text-footnote text-label-tertiary">Nenhum grupo seguiu para um jogo pela roleta ainda.</p>}
       </div>
-    </Card>
+    </Section>
   )
 }

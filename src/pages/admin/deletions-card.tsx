@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Bot, ShieldCheck, Trash2, UserRound } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import { Emoji } from '@/components/ui/emoji'
 import { gameKeys, getAdminDeletions, type AdminDeletions } from '@/lib/admin'
-import { IconTile } from './ui'
+import { IconTile, Section } from './ui'
 import { formatDay, games, number, type Tone } from './utils'
 
 const reasons = [
@@ -14,13 +13,14 @@ const reasons = [
 
 export function DeletionsCard({ days, created, refresh }: { days: number; created: number; refresh: unknown }) {
   const [state, setState] = useState<{ days: number; data: AdminDeletions } | null>(null)
-  const data = state?.days === days ? state.data : null
+  const data = state?.data ?? null
+  const stale = state !== null && state.days !== days
 
   useEffect(() => {
     let active = true
     getAdminDeletions(days).then(
       (result) => active && setState({ days, data: result }),
-      () => active && setState(null),
+      () => undefined,
     )
     return () => {
       active = false
@@ -36,7 +36,7 @@ export function DeletionsCard({ days, created, refresh }: { days: number; create
   const before = Math.max(0, created - existing - deleted)
 
   return (
-    <Card title="Grupos apagados" description={`Contagem desde ${formatDay(data.since, { day: 'numeric', month: 'long' })}. Grupos de teste não entram.`}>
+    <Section title="Grupos apagados" description={`Contagem desde ${formatDay(data.since, { day: 'numeric', month: 'long' })}. Grupos de teste não entram.`} className={`transition-opacity duration-200 ease-out ${stale ? 'opacity-60' : ''}`}>
       <div className="rounded-field bg-field px-4 py-3 shadow-soft">
         <p className="text-footnote text-label-secondary">Criados desde o início</p>
         <p className="mt-1 text-subhead tabular-nums">
@@ -77,6 +77,6 @@ export function DeletionsCard({ days, created, refresh }: { days: number; create
           Nenhum grupo apagado desde o início da contagem.
         </p>
       )}
-    </Card>
+    </Section>
   )
 }
