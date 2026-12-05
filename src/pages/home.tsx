@@ -30,7 +30,6 @@ import { defineCopy } from "@/i18n/locale";
 import { useCopy, useLocale } from "@/i18n/use-locale";
 import type { Game } from "@/lib/colors";
 import { paths } from "@/lib/routes";
-import { api } from "@/services/api";
 import { normalizeInviteCode } from "@/lib/format";
 import { forgetGroups, getSavedGroups } from "@/lib/saved-groups";
 
@@ -126,16 +125,21 @@ export function HomePage() {
   useEffect(() => {
     let active = true;
     const groups = getSavedGroups();
-    void Promise.all(
-      groups.map((group) => api.groupExists(group.role, group.token)),
-    ).then((exists) => {
-      const gone = groups
-        .filter((_, index) => !exists[index])
-        .map((group) => group.token);
-      if (!active || gone.length === 0) return;
-      forgetGroups(gone);
-      setSavedGroups(getSavedGroups());
-    });
+    if (groups.length === 0) return;
+    void import("@/services/api")
+      .then(({ api }) =>
+        Promise.all(
+          groups.map((group) => api.groupExists(group.role, group.token)),
+        ),
+      )
+      .then((exists) => {
+        const gone = groups
+          .filter((_, index) => !exists[index])
+          .map((group) => group.token);
+        if (!active || gone.length === 0) return;
+        forgetGroups(gone);
+        setSavedGroups(getSavedGroups());
+      });
     return () => {
       active = false;
     };
