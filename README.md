@@ -10,7 +10,7 @@ Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br]
 - Restrições de sorteio (pessoas que não podem se tirar)
 - Sorteio no servidor, com resultado visível apenas para cada participante
 - Acompanhamento de quem já viu o resultado
-- Prévia do convite com nome do grupo, organizador, data e valor ao compartilhar o link
+- Prévia do convite e do link pessoal com imagem gerada por grupo (nome, data, valor, pessoas) ao compartilhar o link
 - Evento da troca para adicionar à agenda (`.ics`), com lembrete na véspera
 - Tema claro e escuro
 
@@ -38,7 +38,8 @@ Aplicação web para organizar amigo secreto, disponível em [entramigos.com.br]
 | `/invite/:code` | Convite para entrar no grupo |
 | `/organizer/:token` | Painel do organizador |
 | `/participant/:token` | Página do participante |
-| `/api/invite` | Prévia do convite para robôs de link (WhatsApp, Telegram etc.), via rewrite em `/invite/:code` |
+| `/api/invite` | Prévia do convite e do link pessoal para robôs de link (WhatsApp, Telegram etc.), via rewrite em `/invite/:code` e `/claim/:token` |
+| `/api/og` | Imagem da prévia (1200×630) gerada com `@vercel/og`; se falhar, redireciona para a imagem fixa do jogo em `/og/<jogo>.jpg` |
 | `/api/calendar` | Arquivo `.ics` da troca para o participante |
 
 ## Desenvolvimento

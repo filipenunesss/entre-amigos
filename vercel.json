@@ -30,6 +30,17 @@
       "destination": "/api/invite?code=:code"
     },
     {
+      "source": "/claim/:token",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest|redditbot|Iframely|Embedly|vkShare|Viber|Snapchat).*"
+        }
+      ],
+      "destination": "/api/invite?claim=:token"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
@@ -100,5 +111,10 @@
       "path": "/api/keep-alive",
       "schedule": "0 15 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/og.ts": {
+      "includeFiles": "api/_lib/og/**"
+    }
+  }
 }

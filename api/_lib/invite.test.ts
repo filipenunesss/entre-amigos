@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, inviteMeta, parseInviteCode, renderInvitePage, type InviteCard } from './invite.js'
+import { claimMeta, escapeHtml, inviteMeta, parseClaimToken, parseInviteCode, renderClaimPage, renderInvitePage, type InviteCard } from './invite.js'
 
 const card: InviteCard = {
   name: 'Amigo secreto da firma',
@@ -68,9 +68,53 @@ describe('renderInvitePage', () => {
     expect(html).toContain('<div id="root"></div>')
   })
 
+  it('troca a versão da imagem quando o grupo muda', () => {
+    const a = renderInvitePage(template, card, 'K7M2QX9A').match(/v=(\w+)/)?.[1]
+    const b = renderInvitePage(template, { ...card, participant_count: 9 }, 'K7M2QX9A').match(/v=(\w+)/)?.[1]
+    expect(a).toBeTruthy()
+    expect(a).not.toBe(b)
+  })
+
+  it('usa a imagem do jogo do grupo', () => {
+    const html = renderInvitePage(template, { ...card, game: 'onca' }, 'K7M2QX9A')
+    expect(html).toMatch(/<meta property="og:image" content="https:\/\/www\.entramigos\.com\.br\/api\/og\?code=K7M2QX9A&#38;g=onca&#38;v=\w+" \/>/)
+    expect(html).toContain('<meta name="twitter:image" content="https://www.entramigos.com.br/api/og?code=K7M2QX9A')
+    expect(html).toContain('<meta property="og:image:alt" content="Entramigos: convite para Amigo secreto da firma, amigo da onça." />')
+    expect(html).not.toContain('og:image:type')
+  })
+
   it('escapa o nome do grupo', () => {
     const html = renderInvitePage(template, { ...card, name: '"><script>alert(1)</script>' }, 'K7M2QX9A')
     expect(html).not.toContain('<script>')
     expect(escapeHtml('<a href="x">')).toBe('&#60;a href=&#34;x&#34;&#62;')
+  })
+})
+
+describe('claimMeta', () => {
+  const claim = { ...card, person_name: 'Julia', name: 'Onça da firma', game: 'onca' as const }
+
+  it('chama a pessoa pelo nome e avisa que o link é pessoal', () => {
+    expect(claimMeta(claim)).toEqual({
+      title: 'Julia, este é o seu link do Onça da firma',
+      description: 'Amigo da onça organizado por Ana. Toque para entrar no grupo. Não repasse: o link é só seu.',
+    })
+  })
+
+  it('avisa quando o sorteio já foi feito', () => {
+    expect(claimMeta({ ...claim, status: 'drawn' }).description).toContain('O sorteio já foi feito')
+  })
+
+  it('usa a imagem do jogo e não indexa', () => {
+    const html = renderClaimPage(template, claim, '3f2a0000-0000-4000-8000-000000000000')
+    expect(html).toContain('api/og?claim=3f2a0000-0000-4000-8000-000000000000&#38;g=onca')
+    expect(html).toContain('<meta name="robots" content="noindex" />')
+    expect(html).toContain('https://www.entramigos.com.br/claim/3f2a0000-0000-4000-8000-000000000000')
+  })
+})
+
+describe('parseClaimToken', () => {
+  it('aceita só uuid', () => {
+    expect(parseClaimToken(' 3F2A0000-0000-4000-8000-000000000000 ')).toBe('3f2a0000-0000-4000-8000-000000000000')
+    expect(parseClaimToken('abc')).toBeNull()
   })
 })

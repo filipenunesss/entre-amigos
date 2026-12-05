@@ -1,4 +1,12 @@
-import { fetchInviteCard, parseInviteCode, renderInvitePage, siteUrl } from './_lib/invite.js'
+import {
+  fetchClaimCard,
+  fetchInviteCard,
+  parseClaimToken,
+  parseInviteCode,
+  renderClaimPage,
+  renderInvitePage,
+  siteUrl,
+} from './_lib/invite.js'
 
 const fallbackTemplate = `<!doctype html>
 <html lang="pt-BR">
@@ -8,9 +16,9 @@ const fallbackTemplate = `<!doctype html>
     <title>Entramigos</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Entramigos" />
-    <meta property="og:image" content="${siteUrl}/og-image.jpg?v=3" />
+    <meta property="og:image" content="${siteUrl}/og-image.jpg?v=4" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Entramigos: O segredo está em quem você tira. Cartão de amigo secreto com o emoji de silêncio." />
+    <meta property="og:image:alt" content="Entramigos: Sorteie a diversão da turma. Cartas do amigo secreto, amigo das cores, amigo da onça e roleta de jogos." />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="pt_BR" />
@@ -37,7 +45,18 @@ async function loadTemplate(origin: string) {
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const code = parseInviteCode(url.searchParams.get('code'))
+  const claim = parseClaimToken(url.searchParams.get('claim'))
   const page = await loadTemplate(url.origin)
+
+  if (claim) {
+    try {
+      const card = await fetchClaimCard(claim)
+      return html(card ? renderClaimPage(page, card, claim) : page)
+    } catch (error) {
+      console.error('claim preview failed', error)
+      return html(page)
+    }
+  }
 
   if (!code) return html(page)
 
