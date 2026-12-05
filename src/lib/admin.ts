@@ -1,19 +1,23 @@
-import { createClient } from '@supabase/supabase-js'
-import { z } from 'zod'
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
-export const adminClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-  auth: {
-    flowType: 'implicit',
-    storageKey: 'entramigos:admin',
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
+export const adminClient = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  {
+    auth: {
+      flowType: "implicit",
+      storageKey: "entramigos:admin",
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
   },
-})
+);
 
-export const gameKeys = ['secret', 'colors', 'wheel'] as const
-export type AdminGame = (typeof gameKeys)[number]
-const gameKey = z.enum(gameKeys)
+export const gameKeys = ["secret", "colors", "onca", "wheel"] as const;
+export type AdminGame = (typeof gameKeys)[number];
+const gameKey = z.enum(gameKeys);
 
 const gameDay = z.object({
   groups_created: z.number().default(0),
@@ -21,7 +25,7 @@ const gameDay = z.object({
   draws: z.number().default(0),
   reveals: z.number().default(0),
   spins: z.number().default(0),
-})
+});
 
 const day = z.object({
   day: z.string(),
@@ -33,7 +37,7 @@ const day = z.object({
   link_resets: z.number().default(0),
   spins: z.number().default(0),
   by_game: z.partialRecord(gameKey, gameDay).default({}),
-})
+});
 
 const gameSums = z.object({
   groups_created: z.number(),
@@ -44,12 +48,18 @@ const gameSums = z.object({
   hard_hits: z.number().default(0),
   legendary_hits: z.number().default(0),
   from_wheel: z.number().default(0),
-})
+});
 
 const gameStats = z.object({
   game: gameKey,
   period: gameSums,
-  previous: gameSums.pick({ groups_created: true, participants_joined: true, draws: true, reveals: true, spins: true }),
+  previous: gameSums.pick({
+    groups_created: true,
+    participants_joined: true,
+    draws: true,
+    reveals: true,
+    spins: true,
+  }),
   total: gameSums,
   active: z.object({
     groups: z.number(),
@@ -60,7 +70,7 @@ const gameStats = z.object({
     revealed: z.number(),
     avg_group_size: z.number(),
   }),
-})
+});
 
 const wheelStats = z.object({
   groups: z.number(),
@@ -69,8 +79,12 @@ const wheelStats = z.object({
   with_rarity: z.number(),
   with_custom: z.number(),
   with_app_games: z.number(),
-  rarity_options: z.object({ normal: z.number(), hard: z.number(), legendary: z.number() }),
-})
+  rarity_options: z.object({
+    normal: z.number(),
+    hard: z.number(),
+    legendary: z.number(),
+  }),
+});
 
 const sums = z.object({
   groups_created: z.number(),
@@ -79,24 +93,24 @@ const sums = z.object({
   reveals: z.number(),
   recoveries: z.number().default(0),
   link_resets: z.number().default(0),
-})
+});
 
 const upcoming = z.object({
   id: z.string(),
   name: z.string(),
   event_date: z.string(),
-  status: z.enum(['open', 'drawn']),
-  game: gameKey.catch('secret'),
+  status: z.enum(["open", "drawn"]),
+  game: gameKey.catch("secret"),
   participants: z.number(),
   revealed: z.number(),
-})
+});
 
 const device = z.object({
-  role: z.enum(['organizer', 'participant']),
-  device: z.enum(['mobile', 'tablet', 'desktop', 'unknown']),
+  role: z.enum(["organizer", "participant"]),
+  device: z.enum(["mobile", "tablet", "desktop", "unknown"]),
   os: z.string(),
   total: z.number(),
-})
+});
 
 const stats = z.object({
   totals: sums.extend({ since: z.string().nullable() }),
@@ -117,69 +131,96 @@ const stats = z.object({
     expiring: z.number(),
   }),
   upcoming: z.array(upcoming),
-  cleanup: z.object({ last_run: z.string().nullable(), last_status: z.string().nullable() }),
+  cleanup: z.object({
+    last_run: z.string().nullable(),
+    last_status: z.string().nullable(),
+  }),
   days: z.array(day),
   devices: z.array(device).default([]),
   games: z.array(gameStats).default([]),
   game_since: z.string().nullable().default(null),
   wheel: wheelStats.nullable().default(null),
-})
+});
 
-export type AdminStats = z.infer<typeof stats>
-export type DayStats = z.infer<typeof day>
-export type DeviceStat = z.infer<typeof device>
-export type UpcomingGroup = z.infer<typeof upcoming>
-export type Metric = Exclude<keyof DayStats, 'day' | 'by_game'>
-export type GameStats = z.infer<typeof gameStats>
-export type WheelStats = z.infer<typeof wheelStats>
+export type AdminStats = z.infer<typeof stats>;
+export type DayStats = z.infer<typeof day>;
+export type DeviceStat = z.infer<typeof device>;
+export type UpcomingGroup = z.infer<typeof upcoming>;
+export type Metric = Exclude<keyof DayStats, "day" | "by_game">;
+export type GameStats = z.infer<typeof gameStats>;
+export type WheelStats = z.infer<typeof wheelStats>;
 
-const EMAIL_KEY = 'entramigos:admin-email'
+const EMAIL_KEY = "entramigos:admin-email";
 
 export function rememberedEmail() {
   try {
-    return localStorage.getItem(EMAIL_KEY) ?? ''
+    return localStorage.getItem(EMAIL_KEY) ?? "";
   } catch {
-    return ''
+    return "";
   }
 }
 
 export function rememberEmail(email: string) {
   try {
-    localStorage.setItem(EMAIL_KEY, email)
+    localStorage.setItem(EMAIL_KEY, email);
   } catch {
-    return
+    return;
   }
 }
 
 export function linkErrorFromUrl() {
-  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1))
-  const code = params.get('error_code') ?? params.get('error')
-  if (!code) return null
-  window.history.replaceState(null, '', window.location.pathname)
-  return code === 'otp_expired' ? 'Este link de acesso expirou ou já foi usado. Peça um novo.' : 'Não foi possível entrar com este link. Peça um novo.'
+  const params = new URLSearchParams(
+    window.location.hash.slice(1) || window.location.search.slice(1),
+  );
+  const code = params.get("error_code") ?? params.get("error");
+  if (!code) return null;
+  window.history.replaceState(null, "", window.location.pathname);
+  return code === "otp_expired"
+    ? "Este link de acesso expirou ou já foi usado. Peça um novo."
+    : "Não foi possível entrar com este link. Peça um novo.";
 }
 
 export async function sendMagicLink(email: string) {
   const { error } = await adminClient.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
-  })
-  if (!error || error.code === 'otp_disabled' || error.code === 'user_not_found' || error.status === 422) return
-  throw new Error(error.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível enviar o link.')
+    options: {
+      emailRedirectTo: `${window.location.origin}/admin`,
+      shouldCreateUser: false,
+    },
+  });
+  if (
+    !error ||
+    error.code === "otp_disabled" ||
+    error.code === "user_not_found" ||
+    error.status === 422
+  )
+    return;
+  throw new Error(
+    error.status === 429
+      ? "Muitas tentativas. Aguarde alguns minutos."
+      : "Não foi possível enviar o link.",
+  );
 }
 
 export async function getAdminStats(days: number) {
-  const { data, error } = await adminClient.rpc('get_admin_stats', { p_days: days })
-  if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os números.')
-  return stats.parse(data)
+  const { data, error } = await adminClient.rpc("get_admin_stats", {
+    p_days: days,
+  });
+  if (error)
+    throw new Error(
+      error.message.includes("Acesso restrito")
+        ? "Acesso restrito"
+        : "Não foi possível carregar os números.",
+    );
+  return stats.parse(data);
 }
 
 const adminGroup = z.object({
   id: z.string(),
   name: z.string(),
   invite_code: z.string(),
-  status: z.enum(['open', 'drawn']),
-  game: gameKey.catch('secret'),
+  status: z.enum(["open", "drawn"]),
+  game: gameKey.catch("secret"),
   event_date: z.string().nullable(),
   budget_cents: z.number().nullable(),
   created_at: z.string(),
@@ -202,81 +243,129 @@ const adminGroup = z.object({
   wheel_legendary: z.number().default(0),
   wheel_app_games: z.number().default(0),
   last_spin_at: z.string().nullable().default(null),
-  last_spin_game: z.enum(['secret', 'colors', 'custom']).nullable().catch(null).default(null),
-  last_spin_rarity: z.enum(['normal', 'hard', 'legendary']).nullable().catch(null).default(null),
+  last_spin_game: z
+    .enum(["secret", "colors", "custom"])
+    .nullable()
+    .catch(null)
+    .default(null),
+  last_spin_rarity: z
+    .enum(["normal", "hard", "legendary"])
+    .nullable()
+    .catch(null)
+    .default(null),
   last_reveal_at: z.string().nullable().default(null),
   last_activity_at: z.string().nullable().default(null),
   has_notes: z.boolean().default(false),
-})
+});
 
-const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) })
+const groupList = z.object({ total: z.number(), groups: z.array(adminGroup) });
 
-export type AdminGroup = z.infer<typeof adminGroup>
-export type GroupFilter = 'all' | 'open' | 'drawn' | 'expiring'
-export type GroupSort = 'recent' | 'exchange' | 'size' | 'expiring'
-export type GameFilter = 'all' | AdminGame
+export type AdminGroup = z.infer<typeof adminGroup>;
+export type GroupFilter = "all" | "open" | "drawn" | "expiring";
+export type GroupSort = "recent" | "exchange" | "size" | "expiring";
+export type GameFilter = "all" | AdminGame;
 
-export const GROUPS_PAGE = 20
+export const GROUPS_PAGE = 20;
 
-export async function listGroups(search: string, filter: GroupFilter, sort: GroupSort, game: GameFilter, offset: number, limit = GROUPS_PAGE) {
-  const { data, error } = await adminClient.rpc('admin_list_groups', {
+export async function listGroups(
+  search: string,
+  filter: GroupFilter,
+  sort: GroupSort,
+  game: GameFilter,
+  offset: number,
+  limit = GROUPS_PAGE,
+) {
+  const { data, error } = await adminClient.rpc("admin_list_groups", {
     p_search: search || null,
-    p_status: filter === 'all' ? null : filter,
+    p_status: filter === "all" ? null : filter,
     p_limit: limit,
     p_offset: offset,
     p_sort: sort,
-    p_game: game === 'all' ? null : game,
-  })
-  if (error) throw new Error(error.message.includes('Acesso restrito') ? 'Acesso restrito' : 'Não foi possível carregar os grupos.')
-  return groupList.parse(data)
+    p_game: game === "all" ? null : game,
+  });
+  if (error)
+    throw new Error(
+      error.message.includes("Acesso restrito")
+        ? "Acesso restrito"
+        : "Não foi possível carregar os grupos.",
+    );
+  return groupList.parse(data);
 }
 
 export async function deleteGroup(id: string) {
-  const { error } = await adminClient.rpc('admin_delete_group', { p_group_id: id })
-  if (error) throw new Error('Não foi possível excluir o grupo.')
+  const { error } = await adminClient.rpc("admin_delete_group", {
+    p_group_id: id,
+  });
+  if (error) throw new Error("Não foi possível excluir o grupo.");
 }
 
 export async function markAsTest(id: string) {
-  const { error } = await adminClient.rpc('admin_set_test', { p_group_id: id, p_test: true })
-  if (error) throw new Error('Não foi possível marcar o grupo como teste.')
+  const { error } = await adminClient.rpc("admin_set_test", {
+    p_group_id: id,
+    p_test: true,
+  });
+  if (error) throw new Error("Não foi possível marcar o grupo como teste.");
 }
 
 export async function runCleanup() {
-  const { data, error } = await adminClient.rpc('admin_run_cleanup')
-  if (error) throw new Error('Não foi possível executar a limpeza.')
-  return z.object({ groups: z.number(), rate_limits: z.number() }).parse(data)
+  const { data, error } = await adminClient.rpc("admin_run_cleanup");
+  if (error) throw new Error("Não foi possível executar a limpeza.");
+  return z.object({ groups: z.number(), rate_limits: z.number() }).parse(data);
 }
 
-export async function listAllGroups(search: string, filter: GroupFilter, sort: GroupSort, game: GameFilter) {
-  const all: AdminGroup[] = []
-  let total = 0
+export async function listAllGroups(
+  search: string,
+  filter: GroupFilter,
+  sort: GroupSort,
+  game: GameFilter,
+) {
+  const all: AdminGroup[] = [];
+  let total = 0;
   for (let offset = 0; offset < 5000; offset += 100) {
-    const page = await listGroups(search, filter, sort, game, offset, 100)
-    total = page.total
-    all.push(...page.groups)
-    if (all.length >= page.total || page.groups.length === 0) break
+    const page = await listGroups(search, filter, sort, game, offset, 100);
+    total = page.total;
+    all.push(...page.groups);
+    if (all.length >= page.total || page.groups.length === 0) break;
   }
-  return { groups: all, total }
+  return { groups: all, total };
 }
 
 const deletions = z.object({
   since: z.string(),
   existing: z.number(),
-  rows: z.array(z.object({ game: gameKey, reason: z.enum(['organizer', 'admin', 'cleanup']), total: z.number(), period: z.number() })),
-})
+  rows: z.array(
+    z.object({
+      game: gameKey,
+      reason: z.enum(["organizer", "admin", "cleanup"]),
+      total: z.number(),
+      period: z.number(),
+    }),
+  ),
+});
 
-export type AdminDeletions = z.infer<typeof deletions>
+export type AdminDeletions = z.infer<typeof deletions>;
 
 export async function getAdminDeletions(days: number) {
-  const { data, error } = await adminClient.rpc('get_admin_deletions', { p_days: days })
-  if (error) throw new Error('Não foi possível carregar os grupos apagados.')
-  return deletions.parse(data)
+  const { data, error } = await adminClient.rpc("get_admin_deletions", {
+    p_days: days,
+  });
+  if (error) throw new Error("Não foi possível carregar os grupos apagados.");
+  return deletions.parse(data);
 }
 
-const feedbackGame = z.enum(['secret', 'colors', 'wheel', 'site'])
+const feedbackGame = z.enum(["secret", "colors", "onca", "wheel", "site"]);
 
 const feedbackData = z.object({
-  summary: z.array(z.object({ game: feedbackGame, total: z.number(), love: z.number(), ok: z.number(), bad: z.number(), messages: z.number() })),
+  summary: z.array(
+    z.object({
+      game: feedbackGame,
+      total: z.number(),
+      love: z.number(),
+      ok: z.number(),
+      bad: z.number(),
+      messages: z.number(),
+    }),
+  ),
   previous: z.object({ total: z.number(), love: z.number() }),
   unread: z.number(),
   messages: z.array(
@@ -284,26 +373,34 @@ const feedbackData = z.object({
       id: z.string(),
       at: z.string(),
       game: gameKey.nullable(),
-      role: z.enum(['organizer', 'participant', 'visitor']),
-      moment: z.enum(['reveal', 'all_revealed', 'spin', 'footer']),
+      role: z.enum(["organizer", "participant", "visitor"]),
+      moment: z.enum(["reveal", "all_revealed", "spin", "footer"]),
       rating: z.number().nullable(),
       message: z.string(),
       group: z.string().nullable(),
       read: z.boolean(),
     }),
   ),
-})
+});
 
-export type AdminFeedback = z.infer<typeof feedbackData>
-export type FeedbackGame = z.infer<typeof feedbackGame>
+export type AdminFeedback = z.infer<typeof feedbackData>;
+export type FeedbackGame = z.infer<typeof feedbackGame>;
 
-export async function getAdminFeedback(days: number, game: FeedbackGame | 'all') {
-  const { data, error } = await adminClient.rpc('get_admin_feedback', { p_days: days, p_game: game === 'all' ? null : game })
-  if (error) throw new Error('Não foi possível carregar o feedback.')
-  return feedbackData.parse(data)
+export async function getAdminFeedback(
+  days: number,
+  game: FeedbackGame | "all",
+) {
+  const { data, error } = await adminClient.rpc("get_admin_feedback", {
+    p_days: days,
+    p_game: game === "all" ? null : game,
+  });
+  if (error) throw new Error("Não foi possível carregar o feedback.");
+  return feedbackData.parse(data);
 }
 
 export async function markFeedbackRead(ids: string[]) {
-  const { error } = await adminClient.rpc('admin_mark_feedback_read', { p_ids: ids })
-  if (error) throw new Error('Não foi possível marcar como lido.')
+  const { error } = await adminClient.rpc("admin_mark_feedback_read", {
+    p_ids: ids,
+  });
+  if (error) throw new Error("Não foi possível marcar como lido.");
 }
