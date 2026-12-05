@@ -11,7 +11,13 @@ export async function GET(request: Request) {
 
   try {
     const og = claim ? await claimCard(claim) : code ? await inviteCard(code) : null
-    if (!og || version(og) !== requested) return fallback(params.get('g'))
+    if (!og) return fallback(params.get('g'))
+    const current = version(og)
+    if (current !== requested) {
+      const target = new URL(request.url)
+      target.searchParams.set('v', current)
+      return new Response(null, { status: 302, headers: { Location: target.toString(), 'Cache-Control': 'public, max-age=60, s-maxage=60' } })
+    }
     const body = await renderOgPng(og)
     return new Response(body, {
       headers: {
@@ -22,7 +28,7 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error('og render failed', error)
-    return fallback(params.get('g'))
+    return fallback(params.get('g'), 'no-store')
   }
 }
 
@@ -36,6 +42,6 @@ async function inviteCard(code: string) {
   return card && inviteOg(card)
 }
 
-function fallback(game: string | null) {
-  return new Response(null, { status: 302, headers: { Location: gameImage(game).url, 'Cache-Control': 'public, max-age=300' } })
+function fallback(game: string | null, cache = 'public, max-age=300') {
+  return new Response(null, { status: 302, headers: { Location: gameImage(game).url, 'Cache-Control': cache } })
 }

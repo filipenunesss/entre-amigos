@@ -44,7 +44,7 @@ export async function fetchClaimCard(token: string): Promise<ClaimCard | null> {
   const card = response.data;
 
   if (claimCache.size > 500) claimCache.clear();
-  claimCache.set(token, { card, expires: Date.now() + cacheTtl });
+  claimCache.set(token, { card, expires: Date.now() + 60_000 });
   return card;
 }
 
@@ -131,7 +131,7 @@ export function claimMeta(card: ClaimCard) {
     card.status === "drawn"
       ? card.game === "wheel"
         ? "Toque para ver o que a roleta escolheu."
-        : "O sorteio já foi feito: toque para ver o seu."
+        : `O sorteio já foi feito: toque para ver ${card.game === "colors" ? "a sua cor" : card.game === "onca" ? "a sua posição" : "quem você tirou"}.`
       : card.game === "wheel"
         ? "Toque para entrar e ver a roleta ao vivo."
         : (card.game ?? "secret") === "secret"

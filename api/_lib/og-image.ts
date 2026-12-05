@@ -304,6 +304,7 @@ export function ogElement(card: OgCard, images: Record<string, string>) {
           {
             fontSize: titleSize,
             fontWeight: 800,
+            wordBreak: "break-word",
             lineHeight: 1.06,
             letterSpacing: "-0.035em",
           },
