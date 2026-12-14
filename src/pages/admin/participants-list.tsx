@@ -166,13 +166,13 @@ export function ParticipantsList({
   return (
     <div className="mt-3">
       {hasResults && people && people.length > 0 && (
-        <div className="mb-2 flex justify-end">
+        <div className="mb-2">
           <button
             type="button"
             onClick={() => void toggleResults()}
             disabled={loadingResults}
             aria-pressed={results !== null}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-footnote font-semibold text-accent transition hover:bg-accent-soft active:scale-[0.97] disabled:opacity-50 aria-pressed:bg-accent-soft"
+            className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-3 text-footnote font-semibold text-accent transition hover:bg-accent-soft active:scale-[0.97] disabled:opacity-50 aria-pressed:bg-accent-soft"
           >
             {loadingResults ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
