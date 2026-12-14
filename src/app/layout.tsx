@@ -10,7 +10,8 @@ import { redactEvent } from '@/lib/analytics'
 
 export function Layout() {
   const { pathname } = useLocation()
-  const width = pathname.startsWith('/admin') ? 'max-w-7xl sm:px-8' : pathname === '/' ? 'max-w-5xl' : 'max-w-2xl'
+  const admin = pathname.startsWith('/admin')
+  const width = admin ? 'max-w-7xl sm:px-8' : pathname === '/' ? 'max-w-5xl' : 'max-w-2xl'
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -48,9 +49,11 @@ export function Layout() {
             <div className="absolute inset-y-0 left-[max(1rem,env(safe-area-inset-left))] flex items-center">
               <ThemeToggle />
             </div>
-            <div className="absolute inset-y-0 right-[max(1rem,env(safe-area-inset-right))] flex items-center">
-              <LocaleToggle />
-            </div>
+            {!admin && (
+              <div className="absolute inset-y-0 right-[max(1rem,env(safe-area-inset-right))] flex items-center">
+                <LocaleToggle />
+              </div>
+            )}
           </div>
         </header>
         <main className={`mx-auto w-full ${width} flex-1 px-5 pt-8 pb-16`}>
