@@ -205,12 +205,18 @@ export function ParticipantsList({
                 className="flex items-center gap-2 border-separator/60 py-1.5 not-first:border-t"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-subhead font-medium">
-                    {person.name}
+                  <p className="flex min-w-0 items-center gap-1.5 text-subhead font-medium">
+                    <span className="truncate">{person.name}</span>
+                    {person.is_organizer && (
+                      <Crown
+                        className="size-3.5 shrink-0 text-label-secondary"
+                        aria-label="organiza"
+                        role="img"
+                      />
+                    )}
                   </p>
                   <p className="truncate text-footnote text-label-tertiary">
                     {[
-                      person.is_organizer && "organiza",
                       !person.claimed && "link ainda não aberto",
                       person.revealed && "já viu o resultado",
                     ]
