@@ -172,7 +172,7 @@ export function ParticipantsList({
             onClick={() => void toggleResults()}
             disabled={loadingResults}
             aria-pressed={results !== null}
-            className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-3 text-footnote font-semibold text-accent transition hover:bg-accent-soft active:scale-[0.97] disabled:opacity-50 aria-pressed:bg-accent-soft"
+            className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-accent-soft px-3 text-footnote font-semibold text-accent transition hover:bg-accent/15 active:scale-[0.97] disabled:opacity-50"
           >
             {loadingResults ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
