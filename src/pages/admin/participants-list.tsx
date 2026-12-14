@@ -164,12 +164,9 @@ export function ParticipantsList({
   }
 
   return (
-    <div className="mt-3 rounded-field bg-bg-secondary p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-footnote leading-8 font-semibold text-label-secondary">
-          Participantes
-        </p>
-        {hasResults && people && people.length > 0 && (
+    <div className="mt-3">
+      {hasResults && people && people.length > 0 && (
+        <div className="mb-2 flex justify-end">
           <button
             type="button"
             onClick={() => void toggleResults()}
@@ -186,129 +183,140 @@ export function ParticipantsList({
             )}
             {results ? "Esconder" : "Ver resultados"}
           </button>
-        )}
-      </div>
-      {drawn && (
-        <p className="text-footnote text-label-tertiary">
-          Para excluir alguém, desfaça o sorteio.
-        </p>
+        </div>
       )}
-      {people === null ? (
-        failed ? (
+      <div className="rounded-field bg-bg-secondary p-4">
+        <p className="text-footnote font-semibold text-label-secondary">
+          Participantes
+        </p>
+        {drawn && (
+          <p className="text-footnote text-label-tertiary">
+            Para excluir alguém, desfaça o sorteio.
+          </p>
+        )}
+        {people === null ? (
+          failed ? (
+            <p className="mt-2 text-footnote text-label-tertiary">
+              Não foi possível carregar os participantes.
+            </p>
+          ) : (
+            <div className="flex justify-center py-4">
+              <LoaderCircle
+                className="size-5 animate-spin text-label-tertiary"
+                aria-hidden
+              />
+            </div>
+          )
+        ) : people.length === 0 ? (
           <p className="mt-2 text-footnote text-label-tertiary">
-            Não foi possível carregar os participantes.
+            Ninguém no grupo.
           </p>
         ) : (
-          <div className="flex justify-center py-4">
-            <LoaderCircle
-              className="size-5 animate-spin text-label-tertiary"
-              aria-hidden
-            />
-          </div>
-        )
-      ) : people.length === 0 ? (
-        <p className="mt-2 text-footnote text-label-tertiary">
-          Ninguém no grupo.
-        </p>
-      ) : (
-        <ul className="mt-1">
-          {people.map((person) => {
-            const working = busy === person.id;
-            return (
-              <li
-                key={person.id}
-                className="flex items-center gap-2 border-separator/60 py-1.5 not-first:border-t"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="flex min-w-0 items-center gap-1.5 text-subhead font-medium">
-                    <span className="truncate">{person.name}</span>
-                    {person.is_organizer && (
-                      <Crown
-                        className="size-3.5 shrink-0 text-label-secondary"
-                        aria-label="organiza"
-                        role="img"
+          <ul className="mt-1">
+            {people.map((person) => {
+              const working = busy === person.id;
+              return (
+                <li
+                  key={person.id}
+                  className="flex items-center gap-2 border-separator/60 py-1.5 not-first:border-t"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="flex min-w-0 items-center gap-1.5 text-subhead font-medium">
+                      <span className="truncate">{person.name}</span>
+                      {person.is_organizer && (
+                        <Crown
+                          className="size-3.5 shrink-0 text-label-secondary"
+                          aria-label="organiza"
+                          role="img"
+                        />
+                      )}
+                    </p>
+                    <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
+                      {!person.is_organizer && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          {person.claimed ? (
+                            <KeyRound
+                              className="size-3.5 text-success"
+                              aria-hidden
+                            />
+                          ) : (
+                            <Send className="size-3.5" aria-hidden />
+                          )}
+                          {person.claimed ? "Link ativo" : "Link não aberto"}
+                        </span>
+                      )}
+                      {hasResults && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          {person.revealed ? (
+                            <Eye
+                              className="size-3.5 text-success"
+                              aria-hidden
+                            />
+                          ) : (
+                            <EyeOff className="size-3.5" aria-hidden />
+                          )}
+                          {person.revealed ? seenLabel : "Ainda não viu"}
+                        </span>
+                      )}
+                    </p>
+                    {results && <ResultLine result={results.get(person.id)} />}
+                  </div>
+                  {working ? (
+                    <span className={action}>
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden
                       />
-                    )}
-                  </p>
-                  <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
-                    {!person.is_organizer && (
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        {person.claimed ? (
-                          <KeyRound
-                            className="size-3.5 text-success"
-                            aria-hidden
-                          />
-                        ) : (
-                          <Send className="size-3.5" aria-hidden />
-                        )}
-                        {person.claimed ? "Link ativo" : "Link não aberto"}
-                      </span>
-                    )}
-                    {hasResults && (
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        {person.revealed ? (
-                          <Eye className="size-3.5 text-success" aria-hidden />
-                        ) : (
-                          <EyeOff className="size-3.5" aria-hidden />
-                        )}
-                        {person.revealed ? seenLabel : "Ainda não viu"}
-                      </span>
-                    )}
-                  </p>
-                  {results && <ResultLine result={results.get(person.id)} />}
-                </div>
-                {working ? (
-                  <span className={action}>
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                  </span>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void handleLink(person)}
-                      disabled={busy !== null}
-                      className={action}
-                      aria-label={`Gerar novo link para ${person.name}`}
-                      title="Gerar novo link"
-                    >
-                      <Link2 className="size-4" aria-hidden />
-                    </button>
-                    {person.is_organizer ? (
-                      <span className="size-9 shrink-0" aria-hidden />
-                    ) : (
+                    </span>
+                  ) : (
+                    <>
                       <button
                         type="button"
-                        onClick={() => void handleTransfer(person)}
+                        onClick={() => void handleLink(person)}
                         disabled={busy !== null}
                         className={action}
-                        aria-label={`Transferir organização para ${person.name}`}
-                        title="Tornar organizador"
+                        aria-label={`Gerar novo link para ${person.name}`}
+                        title="Gerar novo link"
                       >
-                        <Crown className="size-4" aria-hidden />
+                        <Link2 className="size-4" aria-hidden />
                       </button>
-                    )}
-                    {!drawn && person.is_organizer && (
-                      <span className="size-9 shrink-0" aria-hidden />
-                    )}
-                    {!drawn && !person.is_organizer && (
-                      <button
-                        type="button"
-                        onClick={() => void handleRemove(person)}
-                        disabled={busy !== null}
-                        className={`${action} text-danger hover:bg-danger-soft`}
-                        aria-label={`Excluir ${person.name}`}
-                        title="Excluir"
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    )}
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      {person.is_organizer ? (
+                        <span className="size-9 shrink-0" aria-hidden />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleTransfer(person)}
+                          disabled={busy !== null}
+                          className={action}
+                          aria-label={`Transferir organização para ${person.name}`}
+                          title="Tornar organizador"
+                        >
+                          <Crown className="size-4" aria-hidden />
+                        </button>
+                      )}
+                      {!drawn && person.is_organizer && (
+                        <span className="size-9 shrink-0" aria-hidden />
+                      )}
+                      {!drawn && !person.is_organizer && (
+                        <button
+                          type="button"
+                          onClick={() => void handleRemove(person)}
+                          disabled={busy !== null}
+                          className={`${action} text-danger hover:bg-danger-soft`}
+                          aria-label={`Excluir ${person.name}`}
+                          title="Excluir"
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
