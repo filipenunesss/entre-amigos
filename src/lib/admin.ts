@@ -404,3 +404,70 @@ export async function markFeedbackRead(ids: string[]) {
   });
   if (error) throw new Error("Não foi possível marcar como lido.");
 }
+
+const adminParticipant = z.object({
+  id: z.string(),
+  name: z.string(),
+  is_organizer: z.boolean(),
+  added_by_organizer: z.boolean(),
+  claimed: z.boolean(),
+  revealed: z.boolean(),
+  created_at: z.string(),
+});
+
+export type AdminParticipant = z.infer<typeof adminParticipant>;
+
+export async function listParticipants(groupId: string) {
+  const { data, error } = await adminClient.rpc("admin_list_participants", {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error("Não foi possível carregar os participantes.");
+  return z.array(adminParticipant).parse(data);
+}
+
+export async function resetParticipantLink(id: string) {
+  const { data, error } = await adminClient.rpc(
+    "admin_reset_participant_link",
+    { p_participant_id: id },
+  );
+  if (error) throw new Error("Não foi possível gerar o link.");
+  return z.object({ claim_token: z.string() }).parse(data).claim_token;
+}
+
+export async function removeParticipant(id: string) {
+  const { error } = await adminClient.rpc("admin_remove_participant", {
+    p_participant_id: id,
+  });
+  if (error)
+    throw new Error(
+      error.message.includes("sorteio")
+        ? "O sorteio já foi feito. Peça para desfazer antes de excluir."
+        : "Não foi possível excluir o participante.",
+    );
+}
+
+export async function transferOrganizer(id: string) {
+  const { data, error } = await adminClient.rpc("admin_transfer_organizer", {
+    p_participant_id: id,
+  });
+  if (error) throw new Error("Não foi possível transferir a organização.");
+  return z.object({ admin_token: z.string() }).parse(data).admin_token;
+}
+
+const result = z.object({
+  id: z.string(),
+  receiver: z.string().nullable(),
+  color: z.string().nullable(),
+  hex: z.string().nullable(),
+  position: z.number().nullable(),
+});
+
+export type AdminResult = z.infer<typeof result>;
+
+export async function getGroupResults(groupId: string) {
+  const { data, error } = await adminClient.rpc("admin_group_results", {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error("Não foi possível carregar os resultados.");
+  return z.array(result).parse(data);
+}

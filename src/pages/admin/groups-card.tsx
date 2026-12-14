@@ -30,6 +30,7 @@ import {
   type GroupSort,
 } from "@/lib/admin";
 import { formatBudget, links } from "@/lib/format";
+import { ParticipantsList } from "./participants-list";
 import { Segmented, Section } from "./ui";
 import {
   number,
@@ -470,6 +471,10 @@ export function GroupsCard({
                       }
                       onDelete={() => void handleDelete(group)}
                       onMarkTest={() => void handleMarkTest(group)}
+                      onParticipantsChange={() => {
+                        cache.current.clear();
+                        onChange();
+                      }}
                     />
                   ))}
                 </ul>
@@ -502,6 +507,7 @@ interface GroupRowProps {
   onCopyLink: () => void;
   onDelete: () => void;
   onMarkTest: () => void;
+  onParticipantsChange: () => void;
 }
 
 function GroupRow({
@@ -513,6 +519,7 @@ function GroupRow({
   onCopyLink,
   onDelete,
   onMarkTest,
+  onParticipantsChange,
 }: GroupRowProps) {
   const drawn = group.status === "drawn";
   const wheel = group.game === "wheel";
@@ -870,28 +877,8 @@ function GroupRow({
               </section>
             ))}
           </div>
-          {group.participant_names.length > 0 && (
-            <div className="mt-3 rounded-field bg-bg-secondary p-4">
-              <p className="text-footnote font-semibold text-label-secondary">
-                Participantes
-              </p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {group.participant_names.map((name, index) => (
-                  <li
-                    key={`${name}-${index}`}
-                    className="max-w-full truncate rounded-full bg-field px-2.5 py-1 text-footnote font-medium shadow-soft"
-                  >
-                    {name}
-                    {index === 0 && group.organizer === name && (
-                      <span className="font-normal text-label-secondary">
-                        {" "}
-                        · organizador
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {group.participants > 0 && (
+            <ParticipantsList group={group} onChange={onParticipantsChange} />
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
