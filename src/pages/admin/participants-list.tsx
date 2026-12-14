@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Crown, Eye, EyeOff, Link2, LoaderCircle, Trash2 } from "lucide-react";
+import {
+  Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Link2,
+  LoaderCircle,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { useFeedback } from "@/hooks/use-feedback";
 import {
   getGroupResults,
@@ -31,6 +40,12 @@ export function ParticipantsList({
   const [loadingResults, setLoadingResults] = useState(false);
   const drawn = group.status === "drawn";
   const hasResults = drawn && group.game !== "wheel";
+  const seenLabel =
+    group.game === "colors"
+      ? "Já viu a cor"
+      : group.game === "onca"
+        ? "Já viu a posição"
+        : "Já viu quem tirou";
   const share = shareMessages("pt", group.game);
 
   useEffect(() => {
@@ -215,13 +230,30 @@ export function ParticipantsList({
                       />
                     )}
                   </p>
-                  <p className="truncate text-footnote text-label-tertiary">
-                    {[
-                      !person.claimed && "link ainda não aberto",
-                      person.revealed && "já viu o resultado",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "entrou"}
+                  <p className="flex flex-wrap gap-x-3 text-footnote text-label-secondary">
+                    {!person.is_organizer && (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {person.claimed ? (
+                          <KeyRound
+                            className="size-3.5 text-success"
+                            aria-hidden
+                          />
+                        ) : (
+                          <Send className="size-3.5" aria-hidden />
+                        )}
+                        {person.claimed ? "Link ativo" : "Link não aberto"}
+                      </span>
+                    )}
+                    {hasResults && (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {person.revealed ? (
+                          <Eye className="size-3.5 text-success" aria-hidden />
+                        ) : (
+                          <EyeOff className="size-3.5" aria-hidden />
+                        )}
+                        {person.revealed ? seenLabel : "Ainda não viu"}
+                      </span>
+                    )}
                   </p>
                   {results && <ResultLine result={results.get(person.id)} />}
                 </div>
