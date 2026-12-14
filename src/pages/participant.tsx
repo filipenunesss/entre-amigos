@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CalendarPlus,
   Check,
@@ -471,6 +471,7 @@ function Reveal({
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const node = contentRef.current;
@@ -563,7 +564,11 @@ function Reveal({
       <motion.div
         initial={false}
         animate={{ height: contentHeight ?? "auto" }}
-        transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : { duration: 0.45, ease: [0.23, 1, 0.32, 1] }
+        }
         className="relative overflow-hidden"
       >
         <div ref={contentRef}>
