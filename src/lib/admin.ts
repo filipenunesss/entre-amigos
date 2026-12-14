@@ -425,13 +425,14 @@ export async function listParticipants(groupId: string) {
   return z.array(adminParticipant).parse(data);
 }
 
-export async function resetParticipantLink(id: string) {
-  const { data, error } = await adminClient.rpc(
-    "admin_reset_participant_link",
-    { p_participant_id: id },
-  );
-  if (error) throw new Error("Não foi possível gerar o link.");
-  return z.object({ claim_token: z.string() }).parse(data).claim_token;
+export async function getParticipantLink(id: string) {
+  const { data, error } = await adminClient.rpc("admin_participant_link", {
+    p_participant_id: id,
+  });
+  if (error) throw new Error("Não foi possível copiar o link.");
+  return z
+    .object({ kind: z.enum(["claim", "personal"]), token: z.string() })
+    .parse(data);
 }
 
 export async function removeParticipant(id: string) {

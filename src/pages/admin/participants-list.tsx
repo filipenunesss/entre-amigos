@@ -12,9 +12,9 @@ import {
 import { useFeedback } from "@/hooks/use-feedback";
 import {
   getGroupResults,
+  getParticipantLink,
   listParticipants,
   removeParticipant,
-  resetParticipantLink,
   transferOrganizer,
   type AdminGroup,
   type AdminParticipant,
@@ -97,23 +97,12 @@ export function ParticipantsList({
   }
 
   async function handleLink(person: AdminParticipant) {
-    const ok = await confirm({
-      title: `Gerar novo link para ${person.name}?`,
-      message:
-        "O link atual de quem participa para de funcionar. O novo funciona uma única vez e depois vira o link pessoal. A mensagem com o link é copiada para você enviar.",
-      confirmLabel: "Gerar e copiar",
-    });
-    if (!ok) return;
     await run(person.id, async () => {
-      const token = await resetParticipantLink(person.id);
-      setPeople(
-        (list) =>
-          list?.map((item) =>
-            item.id === person.id ? { ...item, claimed: false } : item,
-          ) ?? null,
-      );
+      const link = await getParticipantLink(person.id);
       await copy(
-        share.claimLink(group.name, person.name, token, drawn),
+        link.kind === "claim"
+          ? share.claimLink(group.name, person.name, link.token, drawn)
+          : share.personalLink(group.name, person.name, link.token),
         "Mensagem com o link copiada",
       );
     });
@@ -275,8 +264,8 @@ export function ParticipantsList({
                         onClick={() => void handleLink(person)}
                         disabled={busy !== null}
                         className={action}
-                        aria-label={`Gerar novo link para ${person.name}`}
-                        title="Gerar novo link"
+                        aria-label={`Copiar link de ${person.name}`}
+                        title="Copiar link"
                       >
                         <Link2 className="size-4" aria-hidden />
                       </button>
