@@ -469,6 +469,18 @@ function Reveal({
   const [spotlight, setSpotlight] = useState(false);
   const [celebrations, setCelebrations] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [contentHeight, setContentHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const node = contentRef.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() =>
+      setContentHeight(node.offsetHeight),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const scrollOnShow = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -548,8 +560,15 @@ function Reveal({
       className="relative scroll-mt-20 overflow-hidden rounded-card gift-card p-6 text-white sm:p-8"
     >
       <Fireworks trigger={celebrations} />
-      <AnimatePresence mode="wait" initial={false}>
-        {visible && match ? (
+      <motion.div
+        initial={false}
+        animate={{ height: contentHeight ?? "auto" }}
+        transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+        className="relative overflow-hidden"
+      >
+        <div ref={contentRef}>
+          <AnimatePresence mode="wait" initial={false}>
+            {visible && match ? (
           <motion.div
             key="match"
             initial={{ opacity: 0, scale: 0.92, filter: "blur(8px)" }}
@@ -646,7 +665,9 @@ function Reveal({
             )}
           </motion.div>
         )}
-      </AnimatePresence>
+          </AnimatePresence>
+        </div>
+      </motion.div>
       <MatchCardSheet data={card} onClose={() => setCard(null)} />
     </motion.section>
   );

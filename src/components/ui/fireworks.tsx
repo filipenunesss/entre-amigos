@@ -206,8 +206,8 @@ export function Fireworks({ trigger, hue = null }: FireworksProps) {
         r.vy += 0.28 * step
         r.x += r.vx * step
         r.y += r.vy * step
-        ctx.strokeStyle = 'hsla(40, 100%, 80%, 0.9)'
-        ctx.lineWidth = 2
+        ctx.strokeStyle = 'hsla(40, 100%, 80%, 0.75)'
+        ctx.lineWidth = 3
         ctx.beginPath()
         ctx.moveTo(r.px, r.py)
         ctx.lineTo(r.x, r.y)
@@ -289,7 +289,7 @@ export function Fireworks({ trigger, hue = null }: FireworksProps) {
 
   return createPortal(
     <div aria-hidden className="pointer-events-none fixed inset-0 z-50">
-      <div className="absolute inset-0 animate-[fireworks-dim_4.2s_var(--ease-standard)_forwards] bg-[#04041a]/75 opacity-0" />
+      <div className="absolute inset-0 animate-[fireworks-dim_4.2s_var(--ease-standard)_forwards] bg-[#04041a]/12 opacity-0" />
       <canvas ref={canvasRef} className="absolute inset-0 size-full" />
     </div>,
     document.body,

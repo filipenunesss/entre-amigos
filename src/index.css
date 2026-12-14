@@ -185,8 +185,17 @@
       linear-gradient(#000 0 0) 0 calc(var(--hole) + 1px) / 100% 100% no-repeat;
   }
 
-  .gift-card {
+  .gift-card,
+  .gift-ink {
     --gift-ink: #0062d1;
+  }
+
+  [data-theme="dark"] .gift-card,
+  [data-theme="dark"] .gift-ink {
+    --gift-ink: #2e3fb8;
+  }
+
+  .gift-card {
     background:
       radial-gradient(
         110% 70% at 50% 0%,
@@ -198,7 +207,6 @@
   }
 
   [data-theme="dark"] .gift-card {
-    --gift-ink: #2e3fb8;
     background:
       radial-gradient(
         110% 70% at 50% 0%,

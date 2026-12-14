@@ -59,7 +59,7 @@ export function Wheel({ slices, rotation, spinning, winner = null, onSettled, cl
           style={{
             transform: `rotate(${rotation}deg)`,
             transformOrigin: '100px 100px',
-            transition: spinning ? `transform ${spinDuration}ms cubic-bezier(0.12, 0.75, 0.1, 1)` : 'none',
+            transition: spinning ? `transform ${spinDuration}ms cubic-bezier(0.32, 0.12, 0.1, 1)` : 'none',
           }}
           onTransitionEnd={(event) => {
             if (event.propertyName === 'transform') onSettled?.()

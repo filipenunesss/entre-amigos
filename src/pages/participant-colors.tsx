@@ -62,7 +62,7 @@ interface ColorRevealProps {
 
 const easeOut = [0.23, 1, 0.32, 1] as const
 
-const spinDelays = [70, 70, 80, 90, 100, 120, 140, 170, 210, 260, 320]
+const spinDelays = [90, 100, 110, 125, 145, 170, 200, 240, 290, 350, 420]
 
 export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, groupName, inviteCode, eventDate }: ColorRevealProps) {
   const t = useCopy(copy)
@@ -78,6 +78,16 @@ export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, 
   const [showTeam, setShowTeam] = useState(false)
   const timers = useRef<number[]>([])
   const reduceMotion = useReducedMotion()
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [contentHeight, setContentHeight] = useState<number | null>(null)
+
+  useEffect(() => {
+    const node = contentRef.current
+    if (!node) return
+    const observer = new ResizeObserver(() => setContentHeight(node.offsetHeight))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   const [lastRevealed, setLastRevealed] = useState(revealed)
   if (revealed !== lastRevealed) {
@@ -106,10 +116,10 @@ export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, 
     setError(null)
     try {
       const result = await api.revealColor(token)
-      setSeen(true)
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const colors = result.team.map((m) => m.color)
       if (reduce || alreadyRevealed || colors.length < 2) {
+        setSeen(true)
         setData(result)
         if (!alreadyRevealed) setCelebrations((n) => n + 1)
         return
@@ -119,13 +129,15 @@ export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, 
         elapsed += delay
         timers.current.push(
           window.setTimeout(() => {
-            const next = colors[(index * 2 + 1) % colors.length] ?? result.color
+            const pick = colors[(index * 2 + 1) % colors.length] ?? result.color
+            const next = index >= spinDelays.length - 3 && pick.id === result.color.id ? (colors[(index * 2 + 2) % colors.length] ?? pick) : pick
             setSpinning(index === spinDelays.length - 1 ? result.color : next)
           }, elapsed),
         )
       })
       timers.current.push(
         window.setTimeout(() => {
+          setSeen(true)
           setSpinning(null)
           setData(result)
           setCelebrations((n) => n + 1)
@@ -150,6 +162,13 @@ export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, 
       style={palette ? { background: palette.background, color: palette.ink, boxShadow: palette.shadow } : undefined}
     >
       <Fireworks trigger={celebrations} hue={data ? hue(data.color.hex) : null} />
+      <motion.div
+        initial={false}
+        animate={{ height: contentHeight ?? 'auto' }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.45, ease: easeOut }}
+        className="relative overflow-hidden"
+      >
+        <div ref={contentRef}>
       <AnimatePresence mode="wait" initial={false}>
         {data && !spinning ? (
           <motion.div
@@ -202,6 +221,8 @@ export function ColorReveal({ onRevealed, token, myName, revealed, budgetCents, 
           </motion.div>
         )}
       </AnimatePresence>
+        </div>
+      </motion.div>
       <MatchCardSheet data={card} onClose={() => setCard(null)} />
     </section>
   )

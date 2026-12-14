@@ -136,9 +136,9 @@ export function OncaReveal({
     setError(null);
     try {
       const result = await api.revealPosition(token);
-      setSeen(true);
       const count = result.queue.length;
       if (reduceMotion || alreadyRevealed || count < 2) {
+        setSeen(true);
         setData(result);
         if (!alreadyRevealed) setCelebrations((n) => n + 1);
         return;
@@ -160,6 +160,7 @@ export function OncaReveal({
       });
       timers.current.push(
         window.setTimeout(() => {
+          setSeen(true);
           setSpinning(null);
           setData(result);
           setCelebrations((n) => n + 1);
@@ -173,13 +174,21 @@ export function OncaReveal({
   }
 
   const people = data?.queue.length ?? total;
+  const showResult = data !== null && spinning === null;
 
   return (
     <>
       <section
         aria-live="polite"
-        className={`relative scroll-mt-20 overflow-hidden rounded-card p-6 transition-colors duration-300 sm:p-8 ${data && spinning === null ? "bg-bg-secondary" : "gift-card text-white"}`}
+        className="gift-ink relative scroll-mt-20 overflow-hidden rounded-card bg-bg-secondary p-6 sm:p-8"
       >
+        <motion.div
+          aria-hidden
+          initial={false}
+          animate={{ opacity: showResult ? 0 : 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.4, ease: easeOut }}
+          className="gift-card absolute inset-0"
+        />
         <Fireworks trigger={celebrations} hue={35} />
         <AnimatePresence mode="wait" initial={false}>
           {data && spinning === null ? (
@@ -269,8 +278,8 @@ export function OncaReveal({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="relative text-center"
+              transition={{ duration: 0.1 }}
+              className="relative text-center text-white"
               aria-hidden
             >
               <p className="text-subhead font-medium opacity-85">
@@ -290,7 +299,7 @@ export function OncaReveal({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.96 }}
               transition={{ duration: 0.15, ease: easeOut }}
-              className="relative text-center"
+              className="relative text-center text-white"
             >
               <span className="mx-auto inline-flex size-16 items-center justify-center rounded-[20px] bg-white/18 text-[2.25rem] shadow-[0_10px_24px_-12px_rgb(10_40_120/0.6)] ring-1 ring-white/25 ring-inset">
                 <Emoji name="leopard" />
@@ -318,8 +327,13 @@ export function OncaReveal({
         <MatchCardSheet data={card} onClose={() => setCard(null)} />
       </section>
 
-      {data && spinning === null && (
-        <>
+      {showResult && (
+        <motion.div
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+          animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: easeOut }}
+          className="flex flex-col gap-6"
+        >
           <section aria-labelledby="onca-rules" className="px-1">
             <h2 id="onca-rules" className="text-headline font-semibold">
               {t.rulesTitle}
@@ -382,7 +396,7 @@ export function OncaReveal({
               })}
             </ol>
           </section>
-        </>
+        </motion.div>
       )}
     </>
   );

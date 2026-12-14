@@ -110,7 +110,7 @@ export function WheelPanel({ token, view, reload }: ContentProps) {
           />
         </div>
 
-        <div aria-live="polite" className="text-center">
+        <div aria-live="polite" className="min-h-7 text-center">
           {result ? (
             <WheelResult result={result} count={options.length} label={labels[result.option_index] ?? ''} />
           ) : (
