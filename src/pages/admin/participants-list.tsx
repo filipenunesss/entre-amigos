@@ -221,11 +221,11 @@ export function ParticipantsList({
                   className="flex items-center gap-2 border-separator/60 py-1.5 not-first:border-t"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="flex min-w-0 items-center gap-1.5 text-subhead font-medium">
-                      <span className="truncate">{person.name}</span>
+                    <p className="text-subhead font-medium wrap-anywhere">
+                      {person.name}
                       {person.is_organizer && (
                         <Crown
-                          className="size-3.5 shrink-0 text-label-secondary"
+                          className="ml-1.5 inline size-3.5 -translate-y-px align-middle text-label-secondary"
                           aria-label="organiza"
                           role="img"
                         />
@@ -330,15 +330,15 @@ function ResultLine({ result }: { result?: AdminResult }) {
         ? `${result.position}º na fila`
         : "sem resultado";
   return (
-    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-footnote font-medium text-label">
+    <p className="mt-0.5 flex min-w-0 items-start gap-1.5 text-footnote font-medium text-label">
       {result?.hex && (
         <span
-          className="size-3 shrink-0 rounded-full ring-1 ring-separator"
+          className="mt-0.5 size-3 shrink-0 rounded-full ring-1 ring-separator"
           style={{ backgroundColor: result.hex }}
           aria-hidden
         />
       )}
-      <span className="truncate">{text}</span>
+      <span className="min-w-0 wrap-anywhere">{text}</span>
     </p>
   );
 }
