@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Check,
   Crown,
   Eye,
   EyeOff,
@@ -8,6 +9,7 @@ import {
   LoaderCircle,
   Send,
   Trash2,
+  type LucideIcon,
 } from "lucide-react";
 import { useFeedback } from "@/hooks/use-feedback";
 import {
@@ -20,10 +22,12 @@ import {
   type AdminParticipant,
   type AdminResult,
 } from "@/lib/admin";
-import { shareMessages } from "@/lib/format";
+import { links } from "@/lib/format";
 
 const action =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-full text-label-secondary transition hover:bg-fill active:scale-[0.94] disabled:opacity-40";
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full text-label-secondary transition duration-150 ease-out hover:bg-fill active:scale-[0.96]";
+
+type Action = "link" | "transfer" | "remove";
 
 export function ParticipantsList({
   group,
@@ -35,7 +39,10 @@ export function ParticipantsList({
   const { toast, confirm } = useFeedback();
   const [people, setPeople] = useState<AdminParticipant[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  const running = useRef(new Set<string>());
+  const [copied, setCopied] = useState<string | null>(null);
+  const copiedTimer = useRef(0);
   const [results, setResults] = useState<Map<string, AdminResult> | null>(null);
   const [loadingResults, setLoadingResults] = useState(false);
   const drawn = group.status === "drawn";
@@ -46,7 +53,6 @@ export function ParticipantsList({
       : group.game === "onca"
         ? "Já viu a posição"
         : "Já viu quem tirou";
-  const share = shareMessages("pt", group.game);
 
   useEffect(() => {
     let active = true;
@@ -58,6 +64,8 @@ export function ParticipantsList({
       active = false;
     };
   }, [group.id]);
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   async function toggleResults() {
     if (results) return setResults(null);
@@ -76,35 +84,56 @@ export function ParticipantsList({
     }
   }
 
-  async function copy(text: string, message: string) {
+  async function copyLink(request: Promise<string>, message: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      // O Safari só libera a cópia se ela começar no toque, antes da resposta do banco.
+      if (typeof ClipboardItem === "undefined") {
+        await navigator.clipboard.writeText(await request);
+      } else {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/plain": request.then(
+              (link) => new Blob([link], { type: "text/plain" }),
+            ),
+          }),
+        ]);
+      }
       toast(message);
+      return true;
     } catch {
-      window.prompt("Copie:", text);
+      window.prompt("Copie o link:", await request);
+      return false;
     }
   }
 
-  async function run(id: string, task: () => Promise<void>) {
-    setBusy(id);
+  async function run(
+    person: AdminParticipant,
+    action: Action,
+    task: () => Promise<void>,
+  ) {
+    const key = `${action}:${person.id}`;
+    if (running.current.has(key)) return;
+    running.current.add(key);
+    setBusy(new Set(running.current));
     try {
       await task();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Algo deu errado.");
     } finally {
-      setBusy(null);
+      running.current.delete(key);
+      setBusy(new Set(running.current));
     }
   }
 
   async function handleLink(person: AdminParticipant) {
-    await run(person.id, async () => {
-      const link = await getParticipantLink(person.id);
-      await copy(
-        link.kind === "claim"
-          ? share.claimLink(group.name, person.name, link.token, drawn)
-          : share.personalLink(group.name, person.name, link.token),
-        "Mensagem com o link copiada",
+    await run(person, "link", async () => {
+      const request = getParticipantLink(person.id).then(({ kind, token }) =>
+        kind === "claim" ? links.claim(token) : links.participant(token),
       );
+      if (!(await copyLink(request, "Link copiado"))) return;
+      setCopied(person.id);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(null), 2000);
     });
   }
 
@@ -112,11 +141,11 @@ export function ParticipantsList({
     const ok = await confirm({
       title: `${person.name} passa a organizar?`,
       message:
-        "O link do painel atual para de funcionar e um novo é gerado. A mensagem com o novo link é copiada para você enviar a quem vai organizar.",
+        "O link do painel atual para de funcionar e um novo é gerado. O novo link é copiado para você enviar a quem vai organizar.",
       confirmLabel: "Transferir",
     });
     if (!ok) return;
-    await run(person.id, async () => {
+    await run(person, "transfer", async () => {
       const token = await transferOrganizer(person.id);
       setPeople(
         (list) =>
@@ -126,8 +155,8 @@ export function ParticipantsList({
           null,
       );
       onChange();
-      await copy(
-        share.organizerLink(group.name, token),
+      await copyLink(
+        Promise.resolve(links.organizer(token)),
         "Organização transferida. Link do painel copiado",
       );
     });
@@ -142,7 +171,7 @@ export function ParticipantsList({
       tone: "danger",
     });
     if (!ok) return;
-    await run(person.id, async () => {
+    await run(person, "remove", async () => {
       await removeParticipant(person.id);
       setPeople(
         (list) => list?.filter((item) => item.id !== person.id) ?? null,
@@ -203,7 +232,6 @@ export function ParticipantsList({
         ) : (
           <ul className="mt-1">
             {people.map((person) => {
-              const working = busy === person.id;
               return (
                 <li
                   key={person.id}
@@ -250,55 +278,54 @@ export function ParticipantsList({
                     </p>
                     {results && <ResultLine result={results.get(person.id)} />}
                   </div>
-                  {working ? (
-                    <span className={action}>
-                      <LoaderCircle
-                        className="size-4 animate-spin"
-                        aria-hidden
-                      />
-                    </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleLink(person)}
+                    aria-busy={busy.has(`link:${person.id}`)}
+                    className={action}
+                    aria-label={`Copiar link de ${person.name}`}
+                    title="Copiar link"
+                  >
+                    <ActionIcon
+                      icon={Link2}
+                      busy={busy.has(`link:${person.id}`)}
+                      done={copied === person.id}
+                    />
+                  </button>
+                  {person.is_organizer ? (
+                    <span className="size-9 shrink-0" aria-hidden />
                   ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void handleLink(person)}
-                        disabled={busy !== null}
-                        className={action}
-                        aria-label={`Copiar link de ${person.name}`}
-                        title="Copiar link"
-                      >
-                        <Link2 className="size-4" aria-hidden />
-                      </button>
-                      {person.is_organizer ? (
-                        <span className="size-9 shrink-0" aria-hidden />
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => void handleTransfer(person)}
-                          disabled={busy !== null}
-                          className={action}
-                          aria-label={`Transferir organização para ${person.name}`}
-                          title="Tornar organizador"
-                        >
-                          <Crown className="size-4" aria-hidden />
-                        </button>
-                      )}
-                      {!drawn && person.is_organizer && (
-                        <span className="size-9 shrink-0" aria-hidden />
-                      )}
-                      {!drawn && !person.is_organizer && (
-                        <button
-                          type="button"
-                          onClick={() => void handleRemove(person)}
-                          disabled={busy !== null}
-                          className={`${action} text-danger hover:bg-danger-soft`}
-                          aria-label={`Excluir ${person.name}`}
-                          title="Excluir"
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                        </button>
-                      )}
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => void handleTransfer(person)}
+                      aria-busy={busy.has(`transfer:${person.id}`)}
+                      className={action}
+                      aria-label={`Transferir organização para ${person.name}`}
+                      title="Tornar organizador"
+                    >
+                      <ActionIcon
+                        icon={Crown}
+                        busy={busy.has(`transfer:${person.id}`)}
+                      />
+                    </button>
+                  )}
+                  {!drawn && person.is_organizer && (
+                    <span className="size-9 shrink-0" aria-hidden />
+                  )}
+                  {!drawn && !person.is_organizer && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRemove(person)}
+                      aria-busy={busy.has(`remove:${person.id}`)}
+                      className={`${action} text-danger hover:bg-danger-soft`}
+                      aria-label={`Excluir ${person.name}`}
+                      title="Excluir"
+                    >
+                      <ActionIcon
+                        icon={Trash2}
+                        busy={busy.has(`remove:${person.id}`)}
+                      />
+                    </button>
                   )}
                 </li>
               );
@@ -308,6 +335,20 @@ export function ParticipantsList({
       </div>
     </div>
   );
+}
+
+function ActionIcon({
+  icon: Icon,
+  busy,
+  done = false,
+}: {
+  icon: LucideIcon;
+  busy: boolean;
+  done?: boolean;
+}) {
+  if (busy) return <LoaderCircle className="size-4 animate-spin" aria-hidden />;
+  if (done) return <Check className="size-4 text-success" aria-hidden />;
+  return <Icon className="size-4" aria-hidden />;
 }
 
 function ResultLine({ result }: { result?: AdminResult }) {
