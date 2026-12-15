@@ -25,7 +25,7 @@ import {
 import { links } from "@/lib/format";
 
 const action =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-full text-label-secondary transition duration-150 ease-out hover:bg-fill active:scale-[0.96]";
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition duration-150 ease-out active:scale-[0.96]";
 
 type Action = "link" | "transfer" | "remove";
 
@@ -278,55 +278,57 @@ export function ParticipantsList({
                     </p>
                     {results && <ResultLine result={results.get(person.id)} />}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleLink(person)}
-                    aria-busy={busy.has(`link:${person.id}`)}
-                    className={action}
-                    aria-label={`Copiar link de ${person.name}`}
-                    title="Copiar link"
-                  >
-                    <ActionIcon
-                      icon={Link2}
-                      busy={busy.has(`link:${person.id}`)}
-                      done={copied === person.id}
-                    />
-                  </button>
-                  {person.is_organizer ? (
-                    <span className="size-9 shrink-0" aria-hidden />
-                  ) : (
+                  <div className="flex shrink-0">
                     <button
                       type="button"
-                      onClick={() => void handleTransfer(person)}
-                      aria-busy={busy.has(`transfer:${person.id}`)}
-                      className={action}
-                      aria-label={`Transferir organização para ${person.name}`}
-                      title="Tornar organizador"
+                      onClick={() => void handleLink(person)}
+                      aria-busy={busy.has(`link:${person.id}`)}
+                      className={`${action} text-label-secondary hover:bg-fill-strong`}
+                      aria-label={`Copiar link de ${person.name}`}
+                      title="Copiar link"
                     >
                       <ActionIcon
-                        icon={Crown}
-                        busy={busy.has(`transfer:${person.id}`)}
+                        icon={Link2}
+                        busy={busy.has(`link:${person.id}`)}
+                        done={copied === person.id}
                       />
                     </button>
-                  )}
-                  {!drawn && person.is_organizer && (
-                    <span className="size-9 shrink-0" aria-hidden />
-                  )}
-                  {!drawn && !person.is_organizer && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRemove(person)}
-                      aria-busy={busy.has(`remove:${person.id}`)}
-                      className={`${action} text-danger hover:bg-danger-soft`}
-                      aria-label={`Excluir ${person.name}`}
-                      title="Excluir"
-                    >
-                      <ActionIcon
-                        icon={Trash2}
-                        busy={busy.has(`remove:${person.id}`)}
-                      />
-                    </button>
-                  )}
+                    {person.is_organizer ? (
+                      <span className="size-9 shrink-0" aria-hidden />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleTransfer(person)}
+                        aria-busy={busy.has(`transfer:${person.id}`)}
+                        className={`${action} text-label-secondary hover:bg-fill-strong`}
+                        aria-label={`Transferir organização para ${person.name}`}
+                        title="Tornar organizador"
+                      >
+                        <ActionIcon
+                          icon={Crown}
+                          busy={busy.has(`transfer:${person.id}`)}
+                        />
+                      </button>
+                    )}
+                    {!drawn && person.is_organizer && (
+                      <span className="size-9 shrink-0" aria-hidden />
+                    )}
+                    {!drawn && !person.is_organizer && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRemove(person)}
+                        aria-busy={busy.has(`remove:${person.id}`)}
+                        className={`${action} text-danger hover:bg-danger-soft`}
+                        aria-label={`Excluir ${person.name}`}
+                        title="Excluir"
+                      >
+                        <ActionIcon
+                          icon={Trash2}
+                          busy={busy.has(`remove:${person.id}`)}
+                        />
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
